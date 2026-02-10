@@ -1,0 +1,3211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PDF to Quiz Master - by Rishabh</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.11.338/pdf.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.7.77/Tone.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Pacifico&display=swap" rel="stylesheet">
+    <style>
+        /* --- CSS Variables for Theming --- */
+        :root {
+            /* Fallback/Default values (Deep Space) */
+            --bg-start: #111827;
+            --bg-mid: #1f2937;
+            --bg-end: #374151;
+            --glass-bg: rgba(31, 41, 55, 0.6);
+            --card-bg: rgba(17, 24, 39, 0.5);
+            --border-color: #4b5563;
+            --text-color: #ffffff;
+            --text-secondary: #9ca3af; /* gray-400 */
+            --primary-color: #4f46e5; /* indigo-600 */
+            --primary-hover: #4338ca; /* indigo-700 */
+            --primary-accent: #818cf8; /* indigo-300/400 */
+            --color-success: #16a34a; /* green-600 */
+            --color-danger: #dc2626; /* red-600 */
+            --color-warning: #fbbf24; /* amber-400 */
+            --color-link: #93c5fd; /* blue-300 */
+            --color-debug: #f97316; /* orange-500 */
+        }
+        
+        /* Theme 1: Deep Space (Original) */
+        .theme-deep-space {
+            --bg-start: #111827;
+            --bg-mid: #1f2937;
+            --bg-end: #374151;
+            --glass-bg: rgba(31, 41, 55, 0.6);
+            --card-bg: rgba(17, 24, 39, 0.5);
+            --border-color: #4b5563;
+            --text-color: #ffffff;
+            --text-secondary: #9ca3af;
+            --primary-color: #4f46e5; 
+            --primary-hover: #4338ca;
+            --primary-accent: #818cf8;
+            --color-success: #16a34a;
+            --color-danger: #dc2626;
+            --color-warning: #fbbf24;
+            --color-link: #93c5fd;
+            --color-debug: #f97316;
+        }
+
+        /* Theme 2: Crimson Flash (Dark Red/Rose) */
+        .theme-crimson-flash {
+            --bg-start: #290a16;
+            --bg-mid: #3a0d1f;
+            --bg-end: #5a112f;
+            --glass-bg: rgba(58, 13, 31, 0.7);
+            --card-bg: rgba(41, 10, 22, 0.6);
+            --border-color: #f43f5e;
+            --text-color: #ffffff;
+            --text-secondary: #fecaca;
+            --primary-color: #f43f5e; 
+            --primary-hover: #e11d48;
+            --primary-accent: #fb7185;
+            --color-success: #34d399;
+            --color-danger: #dc2626; 
+            --color-warning: #facc15; 
+            --color-link: #fecaca;
+            --color-debug: #fb923c;
+        }
+
+        /* Theme 3: Emerald Light (Dark Teal/Green) */
+        .theme-emerald-light {
+            --bg-start: #042f2e;
+            --bg-mid: #064e4b;
+            --bg-end: #0f766e;
+            --glass-bg: rgba(6, 78, 75, 0.7);
+            --card-bg: rgba(4, 47, 46, 0.6);
+            --border-color: #10b981;
+            --text-color: #ffffff;
+            --text-secondary: #a7f3d0;
+            --primary-color: #10b981; 
+            --primary-hover: #059669;
+            --primary-accent: #6ee7b7;
+            --color-success: #10b981; 
+            --color-danger: #dc2626; 
+            --color-warning: #facc15; 
+            --color-link: #a7f3d0;
+            --color-debug: #f97316;
+        }
+
+
+        /* --- Global Styles using Variables --- */
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(-45deg, var(--bg-start), var(--bg-mid), var(--bg-end), var(--bg-start));
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+            color: var(--text-color); /* Apply primary text color */
+        }
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        .glassmorphism {
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .btn-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+        .stat-card {
+            transition: all 0.3s ease;
+            border: 2px solid transparent; 
+            background-color: var(--card-bg);
+        }
+        .stat-card:hover {
+            transform: translateY(-4px);
+            border-color: var(--primary-color);
+            box-shadow: 0 0 10px var(--primary-accent);
+        }
+        .loader {
+            border-top-color: var(--primary-color);
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(365deg); }
+        }
+        #progress-bar-inner {
+            transition: width 0.5s ease-in-out;
+            background: linear-gradient(to right, var(--primary-color), var(--primary-accent));
+        }
+        .option-btn {
+             /* Base styling for options */
+             background-color: var(--card-bg);
+             border-color: var(--border-color);
+             color: var(--text-color);
+             transition: background-color 0.2s, border-color 0.2s, transform 0.1s;
+        }
+        .option-btn.selected { 
+            background-color: var(--primary-color) !important; 
+            border-color: var(--primary-color) !important; 
+            color: var(--text-color) !important; 
+            transform: scale(1.01);
+        }
+        .option-btn.correct { background-color: var(--color-success) !important; border-color: var(--color-success) !important; color: white !important; }
+        .option-btn.incorrect { background-color: var(--color-danger) !important; border-color: var(--color-danger) !important; color: white !important; }
+        
+        .creator-name {
+            font-family: 'Pacifico', cursive;
+            font-size: 1.1rem;
+            background: linear-gradient(to right, var(--color-warning), var(--color-danger));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-fill-color: transparent;
+        }
+        .match-item, .drop-zone {
+            border: 2px solid var(--border-color);
+            background-color: var(--card-bg);
+        }
+        .drop-zone {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            min-height: 48px; /* Ensures height for touch targets */
+            padding: 0.75rem;
+            border-radius: 0.5rem;
+            margin-bottom: 0.5rem;
+            color: var(--text-color);
+            cursor: default;
+        }
+        .drop-zone.drag-over, #col-b-container.drag-over {
+            border-color: var(--primary-accent);
+            background-color: rgba(129, 140, 248, 0.1); /* lightened glass */
+            box-shadow: 0 0 10px var(--primary-accent);
+        }
+        .drop-zone.correct { border-color: var(--color-success) !important; background-color: rgba(22, 163, 74, 0.2) !important; border-style: solid !important; }
+        .drop-zone.incorrect { border-color: var(--color-danger) !important; background-color: rgba(220, 38, 38, 0.2) !important; border-style: solid !important; }
+        
+        .match-item {
+            cursor: grab;
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            margin: 0.5rem 0;
+            text-align: center;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .match-item:active {
+            cursor: grabbing;
+        }
+        .match-item.dragging {
+            opacity: 0.5;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
+            transform: scale(1.05);
+        }
+
+        /* Match Question Layout */
+        .match-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            margin-top: 1rem;
+        }
+        @media (max-width: 640px) {
+             .match-container {
+                 grid-template-columns: 1fr;
+                 gap: 1.5rem;
+             }
+        }
+        
+        /* Nav Styles */
+        .nav-btn {
+             transition: all 0.2s ease;
+             border-bottom: 3px solid transparent;
+             color: var(--text-secondary);
+        }
+        .nav-btn.active {
+            border-bottom-color: var(--primary-accent);
+            color: var(--text-color); 
+        }
+        .nav-btn:hover:not(.active) {
+            background-color: rgba(255, 255, 255, 0.05);
+        }
+        
+        /* Profile UI Styles */
+        .avatar {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+        }
+        .settings-avatar {
+            width: 80px; 
+            height: 80px;
+            cursor: pointer;
+            transition: filter 0.2s;
+        }
+        .settings-avatar:hover {
+            filter: brightness(1.2);
+        }
+        .profile-section-layout {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1.5rem;
+        }
+        @media (min-width: 640px) { /* sm breakpoint */
+            .profile-section-layout {
+                flex-direction: row;
+                align-items: flex-start;
+                gap: 1.5rem;
+            }
+        }
+        .flashcard-scene {
+            perspective: 600px;
+            width: 100%;
+            height: 300px;
+        }
+        .flashcard {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.5s;
+            cursor: pointer;
+        }
+        .flashcard.is-flipped {
+            transform: rotateY(180deg);
+        }
+        .flashcard-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 1rem;
+            padding: 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+            border: 2px solid var(--primary-accent);
+        }
+        #flashcard-back {
+            transform: rotateY(180deg);
+            padding: 1.5rem;
+            line-height: 1.6;
+            text-align: left;
+            display: block; /* Override flex for text alignment */
+        }
+        #flashcard-back h4 {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: var(--primary-accent);
+            margin-top: 0.5rem;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 0.25rem;
+        }
+
+        /* Chat Styles */
+        #chat-icon {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 100;
+        }
+        #chat-modal {
+            position: fixed;
+            bottom: 100px;
+            right: 20px;
+            width: 90%;
+            max-width: 350px;
+            height: 450px;
+            z-index: 100;
+        }
+        .chat-message {
+            max-width: 80%;
+            padding: 0.75rem;
+            border-radius: 12px;
+            line-height: 1.4;
+            font-size: 0.9rem;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+        .user-message {
+            align-self: flex-end;
+            background-color: var(--primary-color);
+            color: white;
+            border-bottom-right-radius: 0;
+        }
+        .ai-message {
+            align-self: flex-start;
+            background-color: var(--card-bg);
+            color: var(--text-color);
+            border: 1px solid var(--border-color);
+            border-bottom-left-radius: 0;
+        }
+        
+        /* --- Debug Panel Styles (NEW) --- */
+        #debug-panel {
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            width: 90%;
+            max-width: 400px;
+            max-height: 90vh;
+            z-index: 1000;
+            background: rgba(17, 24, 39, 0.95);
+            backdrop-filter: blur(8px);
+            border: 1px solid var(--color-debug);
+            color: white;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.5);
+        }
+        #debug-panel h3 {
+            color: var(--color-debug);
+        }
+        #debug-log {
+            font-family: monospace;
+            font-size: 0.75rem;
+            line-height: 1.2;
+            white-space: pre-wrap;
+            word-break: break-all;
+            background-color: #000000;
+            padding: 8px;
+            border-radius: 4px;
+            max-height: 150px;
+            overflow-y: auto;
+        }
+        .log-error {
+            color: #ff6347; /* Tomato */
+            font-weight: bold;
+        }
+        .log-info {
+            color: #90ee90; /* LightGreen */
+        }
+        .debug-toggle-btn {
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            z-index: 999;
+            background-color: var(--color-debug);
+            padding: 8px;
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+        }
+
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 48px;
+            height: 24px;
+        }
+        .switch input { 
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: var(--border-color);
+            transition: .4s;
+            border-radius: 24px;
+        }
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 16px;
+            width: 16px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+        input:checked + .slider {
+            background-color: var(--color-debug);
+        }
+        input:checked + .slider:before {
+            transform: translateX(24px);
+        }
+    </style>
+</head>
+<body class="text-white flex items-center justify-center min-h-screen p-2 sm:p-4 theme-deep-space">
+
+    <div id="app-container" class="w-full max-w-4xl mx-auto">
+
+        <!-- Main App Wrapper with Navigation -->
+        <div id="main-app-content" class="main-screen p-4 sm:p-6 md:p-8 rounded-2xl glassmorphism">
+            <!-- Navigation Tabs -->
+            <nav class="flex border-b border-gray-700 mb-6 flex-wrap">
+                <button id="nav-home" class="nav-btn active text-base sm:text-lg font-semibold py-3 px-3 sm:px-6">Home</button>
+                <button id="nav-quizzes" class="nav-btn text-base sm:text-lg font-semibold py-3 px-3 sm:px-6">Recent Quizzes</button>
+                <button id="nav-exams" class="nav-btn text-base sm:text-lg font-semibold py-3 px-3 sm:px-6">Recent Exams</button>
+                <button id="nav-flashcards" class="nav-btn text-base sm:text-lg font-semibold py-3 px-3 sm:px-6">Recent Flashcards</button>
+                <button id="nav-settings" class="nav-btn text-base sm:text-lg font-semibold py-3 px-3 sm:px-6">Settings</button>
+            </nav>
+
+            <!-- Page Content -->
+            <div id="page-content-wrapper">
+
+                <!-- Home Page (Refined Layout) -->
+                <div id="home-page" class="page-content">
+                    <div class="flex flex-wrap justify-between items-center mb-8 gap-4">
+                        <div class="flex items-center gap-4">
+                            <img id="header-avatar" src="" alt="User Avatar" class="avatar">
+                            <h1 id="header-username" class="text-2xl sm:text-3xl md:text-4xl font-extrabold bg-clip-text text-transparent bg-gradient-to-r from-indigo-400 to-purple-500"></h1>
+                        </div>
+                        
+                        <!-- NEW: Date and Time Display -->
+                        <div class="text-right hidden sm:block">
+                            <p id="current-date" class="text-lg font-semibold text-indigo-300"></p>
+                            <p id="current-time" class="text-2xl font-bold" style="color: var(--text-color);"></p>
+                        </div>
+                    </div>
+                    
+                    <!-- Stats Grid -->
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-10">
+                        <!-- Daily Streak Card -->
+                        <div class="stat-card p-4 rounded-xl text-center shadow-lg"><p class="text-sm" style="color: var(--text-secondary);">🔥 Daily Streak</p><p id="daily-streak" class="text-2xl font-bold" style="color: var(--color-warning);">0</p></div>
+                        <!-- Existing Stats -->
+                        <div class="stat-card p-4 rounded-xl text-center shadow-lg"><p class="text-sm" style="color: var(--text-secondary);">Overall Accuracy</p><p id="stat-accuracy" class="text-2xl font-bold" style="color: var(--color-success);">0%</p></div>
+                        <div class="stat-card p-4 rounded-xl text-center shadow-lg"><p class="text-sm" style="color: var(--text-secondary);">Tests Completed</p><p id="stat-completed" class="text-2xl font-bold" style="color: var(--text-color);">0</p></div>
+                        <div class="stat-card p-4 rounded-xl text-center shadow-lg"><p class="text-sm" style="color: var(--text-secondary);">Average Score</p><p id="stat-average" class="text-2xl font-bold" style="color: var(--primary-accent);">0%</p></div>
+                    </div>
+                    
+                    <div class="text-center mb-12">
+                       <h2 class="text-2xl font-bold mb-6" style="color: var(--text-color);">Upload PDF to Start</h2>
+                        <div class="flex justify-center gap-4 flex-wrap">
+                             <button id="start-quiz-btn" class="btn-icon cursor-pointer font-bold py-3 px-6 sm:py-4 sm:px-8 rounded-xl transition-transform transform hover:scale-105 inline-block shadow-xl text-sm sm:text-base" style="background-color: var(--primary-color); color: var(--text-color);">
+                                 <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path d="M7.707 3.293a1 1 0 010 1.414L5.414 7H15a1 1 0 110 2H5.414l2.293 2.293a1 1 0 11-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z" /><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm-1-9V6a1 1 0 112 0v3h3a1 1 0 110 2h-3v3a1 1 0 11-2 0v-3H6a1 1 0 110-2h3z" clip-rule="evenodd" /></svg>
+                                 Generate Standard Quiz
+                             </button>
+                             <button id="neet-exam-btn" class="btn-icon cursor-pointer bg-orange-600 hover:bg-orange-700 text-white font-bold py-3 px-6 sm:py-4 sm:px-8 rounded-xl transition-transform transform hover:scale-105 inline-block shadow-xl hover:shadow-orange-500/50 text-sm sm:text-base">
+                                 <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M6 2a1 1 0 00-1 1v1H4a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2h-1V3a1 1 0 10-2 0v1H7V3a1 1 0 00-1-1zm0 5a1 1 0 000 2h8a1 1 0 100-2H6z" clip-rule="evenodd" /></svg>
+                                 NEET Exam Mode
+                             </button>
+                             <button id="summarize-pdf-btn" class="btn-icon cursor-pointer bg-teal-600 hover:bg-teal-700 text-white font-bold py-3 px-6 sm:py-4 sm:px-8 rounded-xl transition-transform transform hover:scale-105 inline-block shadow-xl hover:shadow-teal-500/50 text-sm sm:text-base">
+                                 <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path d="M9.707 7.293a1 1 0 00-1.414 1.414L9.586 10l-1.293 1.293a1 1 0 001.414 1.414l2-2a1 1 0 000-1.414l-2-2z" /><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm0-2a6 6 0 100-12 6 6 0 000 12z" clip-rule="evenodd" /></svg>
+                                 Summarize PDF
+                             </button>
+                             <button id="generate-flashcards-btn" class="btn-icon cursor-pointer bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-6 sm:py-4 sm:px-8 rounded-xl transition-transform transform hover:scale-105 inline-block shadow-xl hover:shadow-green-500/50 text-sm sm:text-base">
+                                 <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm1 4h2a1 1 0 010 2H5V7zm0 4h2a1 1 0 010 2H5v-2z" /></svg>
+                                 Generate Flashcards
+                             </button>
+                        </div>
+                        <input id="pdf-upload" type="file" class="hidden" accept=".pdf">
+                        <p id="file-name" class="mt-4 font-medium" style="color: var(--primary-accent);">
+                            <!-- Placeholder for file name -->
+                        </p>
+                    </div>
+                    
+                    <div class="text-center mt-8 pt-4 border-t border-gray-700/50">
+                        <p class="text-sm text-gray-500">Created by <span class="creator-name">Rishabh</span></p>
+                    </div>
+                </div>
+
+                <!-- Recent Quizzes Page -->
+                <div id="quizzes-page" class="page-content hidden">
+                    <div class="flex flex-wrap gap-4 justify-between items-center mb-6">
+                        <h1 class="text-2xl sm:text-3xl font-bold" style="color: var(--text-color);">Recent Quizzes</h1>
+                        <button id="clear-quizzes-btn" class="btn-icon bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-4 rounded-lg text-sm" style="background-color: var(--color-danger);">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                            Clear History
+                        </button>
+                    </div>
+                    <div id="quiz-history-list" class="space-y-4"></div>
+                </div>
+
+                <!-- Recent Exams Page -->
+                <div id="exams-page" class="page-content hidden">
+                    <div class="flex flex-wrap gap-4 justify-between items-center mb-6">
+                        <h1 class="text-2xl sm:text-3xl font-bold" style="color: var(--text-color);">Recent Exams</h1>
+                        <button id="clear-exams-btn" class="btn-icon bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-4 rounded-lg text-sm" style="background-color: var(--color-danger);">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                            Clear History
+                        </button>
+                    </div>
+                    <div id="exam-history-list" class="space-y-4"></div>
+                </div>
+
+                <!-- Recent Flashcards Page -->
+                <div id="flashcards-page" class="page-content hidden">
+                    <div class="flex flex-wrap gap-4 justify-between items-center mb-6">
+                        <h1 class="text-2xl sm:text-3xl font-bold" style="color: var(--text-color);">Recent Flashcards</h1>
+                        <button id="clear-flashcards-btn" class="btn-icon bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-4 rounded-lg text-sm" style="background-color: var(--color-danger);">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                            Clear History
+                        </button>
+                    </div>
+                    <div id="flashcard-history-list" class="space-y-4"></div>
+                </div>
+
+                <!-- Settings Page -->
+                <div id="settings-page" class="page-content hidden max-w-xl mx-auto p-4 md:p-6">
+                    <h1 class="text-3xl font-bold mb-8 text-center" style="color: var(--primary-accent);">App Settings</h1>
+                    
+                    <div class="mb-8 p-6 rounded-xl shadow-2xl" style="background-color: var(--card-bg); border: 1px solid var(--border-color);">
+                        <h3 class="text-xl font-semibold border-b pb-3 mb-4" style="color: var(--primary-accent); border-color: var(--border-color);">Profile Information</h3>
+                        
+                        <div class="profile-section-layout"> 
+                            <!-- Avatar Section -->
+                            <div class="flex flex-col items-center flex-shrink-0">
+                                <div class="relative">
+                                    <img id="profile-avatar-preview" src="" alt="Avatar Preview" class="avatar settings-avatar">
+                                    <div class="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center rounded-full opacity-0 hover:opacity-100 transition-opacity cursor-pointer">
+                                        <span class="text-sm font-bold">Change</span>
+                                    </div>
+                                </div>
+                                <input type="file" id="avatar-upload" class="hidden" accept="image/*">
+                            </div>
+
+                            <div class="w-full space-y-4">
+                                <div class="w-full">
+                                    <label for="full-name-input" class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">Full Name</label>
+                                    <input type="text" id="full-name-input" class="w-full rounded-lg p-3 focus:outline-none focus:ring-2 border" style="background-color: var(--bg-mid); border-color: var(--border-color); color: var(--text-color); focus-ring-color: var(--primary-color);">
+                                </div>
+                                <button id="save-profile-btn" class="w-full font-bold py-3 px-4 rounded-lg transition-colors hover:opacity-90" style="background-color: var(--primary-color); color: var(--text-color);">Save Profile</button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- NEW Appearance Section (Theme Selector Only) -->
+                    <div class="mb-8 p-6 rounded-xl shadow-2xl" style="background-color: var(--card-bg); border: 1px solid var(--border-color);">
+                        <h3 class="text-xl font-semibold border-b pb-3 mb-4" style="color: var(--primary-accent); border-color: var(--border-color);">Appearance</h3>
+                        <h4 class="text-lg font-semibold pt-2" style="color: var(--text-color);">Theme Selector</h4>
+                        <div class="grid grid-cols-3 gap-3">
+                            <button id="theme-deep-space-btn" class="p-3 rounded-lg text-xs font-semibold border border-gray-500 hover:opacity-90 transition-all" style="background-color: #1f2937; color: white;">Deep Space</button>
+                            <button id="theme-crimson-flash-btn" class="p-3 rounded-lg text-xs font-semibold border border-red-500 hover:opacity-90 transition-all" style="background-color: #3a0d1f; color: #fb7185;">Crimson Flash</button>
+                            <button id="theme-emerald-light-btn" class="p-3 rounded-lg text-xs font-semibold border border-green-500 hover:opacity-90 transition-all" style="background-color: #064e4b; color: #6ee7b7;">Emerald Light</button>
+                        </div>
+                    </div>
+
+                    <!-- NEW Developer Mode Section -->
+                    <div class="mb-8 p-6 rounded-xl shadow-2xl" style="background-color: var(--card-bg); border: 1px solid var(--color-debug);">
+                        <h3 class="text-xl font-semibold border-b pb-3 mb-4" style="color: var(--color-debug); border-color: var(--border-color);">Developer Tools (Bug Hunter)</h3>
+                        <div class="flex justify-between items-center mb-4">
+                            <p class="font-medium text-lg">Activate Developer Mode</p>
+                            <label class="switch">
+                                <input type="checkbox" id="developer-mode-toggle">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                        <div id="developer-options" class="space-y-3 pt-3 hidden border-t" style="border-color: var(--border-color);">
+                             <button id="force-finish-quiz-btn" class="w-full btn-icon font-bold py-3 px-2 rounded-lg text-sm transition-colors hover:bg-orange-600" style="background-color: var(--color-warning); color: var(--text-color);">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                                Force Finish Current Quiz
+                            </button>
+                            <button id="clear-session-storage-btn" class="w-full btn-icon font-bold py-3 px-2 rounded-lg text-sm transition-colors hover:bg-red-700" style="background-color: var(--color-danger); color: white;">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                                Clear Quiz Session (Bugfix)
+                            </button>
+                        </div>
+                    </div>
+                    <!-- END Developer Mode Section -->
+
+
+                    <div class="mb-8 p-6 rounded-xl shadow-2xl" style="background-color: var(--card-bg); border: 1px solid var(--border-color);">
+                        <h3 class="text-xl font-semibold border-b pb-3 mb-4" style="color: var(--color-danger); border-color: var(--border-color);">Data Management</h3>
+                        <p class="text-sm mb-4" style="color: var(--text-secondary);">Backup or restore your quiz history and profile data.</p>
+                        <div class="grid grid-cols-2 gap-4">
+                            <button id="export-data-btn" class="btn-icon font-bold py-3 px-2 rounded-lg text-sm transition-colors hover:opacity-90" style="background-color: var(--color-success); color: white;">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
+                                Export Data
+                            </button>
+                            <input type="file" id="import-file-input" class="hidden" accept=".json">
+                            <button id="import-data-btn" class="btn-icon font-bold py-3 px-2 rounded-lg text-sm transition-colors hover:opacity-90" style="background-color: var(--color-warning); color: var(--text-color);">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
+                                Import Data
+                            </button>
+                        </div>
+                        <!-- Clear All Data Button -->
+                        <button id="clear-all-data-btn" class="w-full font-bold py-3 px-4 rounded-lg mt-4 shadow-xl transition-colors hover:bg-red-700" style="background-color: var(--color-danger); color: white;">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 inline-block mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                            Clear ALL App Data
+                        </button>
+                    </div>
+
+                </div>
+                <!-- END Settings Page -->
+
+            </div>
+        </div>
+        
+        <!-- NEET Exam Settings Modal -->
+        <div id="exam-settings-modal" class="modal-container hidden fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center p-4 z-50">
+            <div class="modal-content bg-gray-900 rounded-2xl p-8 max-w-md w-full relative shadow-2xl border border-orange-500/50">
+                <h2 class="text-2xl font-bold mb-6 text-center text-orange-400">NEET Exam Settings</h2>
+                <div class="space-y-4">
+                    <div>
+                        <label for="num-questions-input" class="block text-sm font-medium text-gray-300 mb-1">Number of Questions</label>
+                        <input type="number" id="num-questions-input" class="w-full bg-gray-800/80 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-orange-500 border border-gray-700" min="1">
+                        <p id="max-questions-info" class="text-xs text-gray-400 mt-1"></p>
+                    </div>
+                    <div>
+                        <label for="time-limit-input" class="block text-sm font-medium text-gray-300 mb-1">Total Time (in minutes)</label>
+                        <input type="number" id="time-limit-input" class="w-full bg-gray-800/80 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-orange-500 border border-gray-700" min="1">
+                    </div>
+                </div>
+                <div class="mt-8 flex justify-end gap-4">
+                    <button id="cancel-exam-btn" class="bg-gray-600 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded-lg transition-colors">Cancel</button>
+                    <button id="start-exam-btn" class="bg-orange-600 hover:bg-orange-700 text-white font-bold py-2 px-4 rounded-lg transition-colors">Start Exam</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Confirmation Modal -->
+        <div id="confirm-modal" class="modal-container hidden fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center p-4 z-50">
+            <div class="modal-content bg-gray-900 rounded-2xl p-8 max-w-md w-full text-center shadow-2xl border border-yellow-500/50">
+                <h2 id="confirm-title" class="text-2xl font-bold mb-4 text-yellow-400">Are you sure?</h2>
+                <p id="confirm-text" class="text-gray-300 mb-6"></p>
+                <div class="flex justify-center gap-4">
+                    <button id="confirm-cancel-btn" class="bg-gray-600 hover:bg-gray-700 text-white font-bold py-3 px-6 rounded-lg transition-colors">Cancel</button>
+                    <button id="confirm-ok-btn" class="bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-6 rounded-lg transition-colors">Confirm</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Summary Modal -->
+        <div id="summary-modal" class="modal-container hidden fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center p-4 z-50">
+            <div class="modal-content bg-gray-900 rounded-2xl p-8 max-w-2xl w-full relative max-h-[90vh] flex flex-col shadow-2xl border border-teal-500/50">
+                <button id="close-summary-btn" class="absolute top-4 right-4 text-gray-500 hover:text-white text-3xl transition-colors">&times;</button>
+                <h2 class="text-2xl font-bold mb-4 text-center text-teal-300">PDF Summary</h2>
+                <div id="summary-loader" class="hidden text-center">
+                    <div class="loader ease-linear rounded-full border-4 border-t-4 border-gray-200 h-12 w-12 mx-auto"></div>
+                    <p class="mt-4 text-teal-300">The AI is summarizing your document...</p>
+                </div>
+                <div id="summary-content" class="hidden flex-1 flex-col min-h-0">
+                    <div id="summary-text-container" class="bg-gray-800/50 p-4 rounded-lg overflow-y-auto mb-4 border border-gray-700 flex-1">
+                        <div id="summary-text" class="text-gray-300 whitespace-pre-wrap"></div>
+                    </div>
+                    <button id="copy-summary-btn" class="w-full bg-teal-600 hover:bg-teal-700 text-white font-bold py-3 px-4 rounded-lg transition-colors">Copy Summary</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Resume Session Modal -->
+        <div id="resume-session-modal" class="modal-container hidden fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center p-4 z-50">
+            <div class="modal-content bg-gray-900 rounded-2xl p-8 max-w-md w-full text-center shadow-2xl border border-yellow-500/50">
+                <h2 class="text-2xl font-bold mb-4 text-yellow-400">Welcome Back!</h2>
+                <p class="text-gray-300 mb-6">You have an unfinished quiz. Would you like to resume where you left off?</p>
+                <div class="flex justify-center gap-4">
+                    <button id="start-new-btn" class="bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-6 rounded-lg transition-colors">Start New</button>
+                    <button id="resume-btn" class="bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-6 rounded-lg transition-colors">Resume</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Mode Selection Screen -->
+        <div id="mode-selection-screen" class="main-screen hidden text-center p-8 rounded-2xl glassmorphism">
+            <h1 class="text-3xl font-bold mb-6" style="color: var(--text-color);">Choose Your Quiz Mode</h1>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <button id="practice-mode-btn" class="mode-btn p-6 rounded-xl shadow-lg border-2 border-transparent hover:border-indigo-400 transition-all" style="background-color: var(--card-bg); color: var(--text-color);">
+                    <h2 class="text-2xl font-bold" style="color: var(--primary-accent);">Practice Mode</h2>
+                    <p class="mt-2" style="color: var(--text-secondary);">Take your time. A stopwatch will track your time per question.</p>
+                </button>
+                <button id="timed-mode-btn" class="mode-btn p-6 rounded-xl shadow-lg border-2 border-transparent hover:border-indigo-400 transition-all" style="background-color: var(--card-bg); color: var(--text-color);">
+                    <h2 class="text-2xl font-bold" style="color: var(--primary-accent);">Timed Mode</h2>
+                    <p class="mt-2" style="color: var(--text-secondary);">Race against the clock! A single timer for the whole quiz.</p>
+                </button>
+            </div>
+        </div>
+        
+        <!-- Loading Screen -->
+        <div id="loading-screen" class="main-screen hidden text-center p-8">
+            <div class="loader ease-linear rounded-full border-8 border-t-8 border-gray-200 h-32 w-32 mx-auto"></div>
+            <h2 id="loading-message" class="text-2xl font-semibold mt-8" style="color: var(--text-color);">Analyzing your PDF...</h2>
+            <p style="color: var(--text-secondary);">This might take a moment. The AI is working its magic!</p>
+        </div>
+        
+        <!-- Error Screen -->
+        <div id="error-screen" class="main-screen hidden text-center p-8 rounded-2xl glassmorphism">
+             <h1 class="text-4xl font-bold mb-2" style="color: var(--color-danger);">Operation Failed</h1>
+             <p id="error-message" class="mb-6" style="color: var(--text-secondary);"></p>
+             <button onclick="location.reload()" class="font-bold py-3 px-8 rounded-lg transition-colors" style="background-color: var(--primary-color); color: var(--text-color);">Try Again</button>
+        </div>
+
+        <!-- Quiz Screen -->
+        <div id="quiz-screen" class="main-screen hidden p-4 sm:p-6 md:p-8 rounded-2xl glassmorphism">
+            <div id="progress-bar-container" class="w-full bg-gray-700 rounded-full h-2.5 mb-6"><div id="progress-bar-inner" class="h-2.5 rounded-full" style="width: 0%"></div></div>
+            <div class="flex flex-wrap justify-between items-center mb-6 gap-4" style="color: var(--text-color);">
+                <span id="question-counter" class="text-sm sm:text-lg font-semibold"></span>
+                <div class="flex items-center space-x-2 sm:space-x-3">
+                     <!-- PAUSE BUTTON ADDED HERE -->
+                    <button id="pause-quiz-btn" class="btn-icon bg-yellow-500 hover:bg-yellow-600 text-white font-bold py-1 px-4 rounded-lg text-sm hidden transition-colors" style="background-color: var(--color-warning); color: var(--text-color);">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd" /></svg>
+                        Pause
+                    </button>
+                    <!-- TIMER DISPLAY -->
+                    <div id="timer-container" class="flex items-center space-x-2 sm:space-x-3">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" style="color: var(--primary-accent);" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                        <span id="timer" class="text-xl sm:text-2xl font-bold">0</span>
+                    </div>
+                </div>
+                <span id="score-container" class="text-sm sm:text-lg font-semibold">Score: <span id="score">0</span></span>
+            </div>
+            <div>
+                <p id="question-text" class="text-lg sm:text-xl md:text-2xl font-medium leading-relaxed mb-8 p-4 rounded-lg" style="background-color: var(--card-bg); color: var(--text-color); border: 1px solid var(--border-color);"></p>
+                <div id="options-container" class="grid grid-cols-1 gap-4"></div>
+                <div id="match-container" class="hidden"></div>
+            </div>
+            <div class="flex flex-col sm:flex-row justify-between items-center mt-8 gap-4">
+                <button id="prev-btn" class="btn-icon w-full sm:w-auto bg-gray-600 hover:bg-gray-700 text-white font-bold py-3 px-8 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-colors">Previous</button>
+                <div class="flex gap-4 w-full sm:w-auto order-last sm:order-none">
+                    
+                    <button id="exit-quiz-btn" class="btn-icon w-full font-bold py-3 px-8 rounded-lg transition-colors hover:bg-red-700" style="background-color: var(--color-danger); color: white;">Exit</button>
+                </div>
+                <div class="flex gap-2 sm:gap-4 w-full sm:w-auto">
+                    <button id="hint-btn" class="btn-icon w-full sm:w-auto bg-teal-600 hover:bg-teal-700 text-white font-bold py-3 px-4 sm:px-8 rounded-lg transition-colors">✨ Hint</button>
+                    <button id="skip-btn" class="btn-icon w-full sm:w-auto font-bold py-3 px-4 sm:px-8 rounded-lg transition-colors hover:bg-yellow-500" style="background-color: var(--color-warning); color: var(--text-color);">Skip</button>
+                    <button id="next-btn" class="btn-icon w-full sm:w-auto font-bold py-3 px-4 sm:px-8 rounded-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed hover:opacity-90" style="background-color: var(--primary-color); color: var(--text-color);">Next</button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Feedback Modal & Hint Modal -->
+        <div id="feedback-modal" class="modal-container hidden fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center p-4 z-50">
+            <div class="modal-content rounded-2xl p-8 max-w-lg w-full text-center max-h-[90vh] flex flex-col shadow-2xl" style="background-color: var(--bg-mid); color: var(--text-color); border: 1px solid var(--primary-accent);">
+                <h2 id="feedback-title" class="text-3xl font-bold mb-4 flex items-center justify-center gap-3"></h2>
+                <div class="border-t border-gray-600 my-4" style="border-color: var(--border-color);"></div>
+                <div class="overflow-y-auto">
+                    <h3 id="feedback-subtitle" class="text-xl font-semibold mb-2" style="color: var(--primary-accent);">Concept and Application</h3>
+                    <p id="feedback-explanation" class="mb-6 text-left" style="color: var(--text-secondary);"></p>
+                </div>
+                <button id="proceed-btn" class="w-full font-bold py-3 px-6 rounded-lg mt-4 transition-colors hover:opacity-90" style="background-color: var(--primary-color); color: var(--text-color);">Continue</button>
+            </div>
+        </div>
+
+        <!-- Incomplete Quiz Modal -->
+        <div id="incomplete-quiz-modal" class="modal-container hidden fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center p-4 z-50">
+            <div class="modal-content bg-gray-900 rounded-2xl p-8 max-w-md w-full text-center shadow-2xl border border-yellow-500/50">
+                <h2 class="text-2xl font-bold mb-4 text-yellow-400">Quiz Incomplete</h2>
+                <p class="text-gray-300 mb-6">You have some unanswered questions. Please complete the entire quiz before finishing.</p>
+                <button id="go-to-question-btn" class="w-full bg-yellow-500 hover:bg-yellow-600 text-white font-bold py-3 px-6 rounded-lg transition-colors">Go to First Unanswered Question</button>
+            </div>
+        </div>
+
+        <!-- Results Screen -->
+        <div id="results-screen" class="main-screen hidden p-4 sm:p-8 rounded-2xl glassmorphism max-h-[95vh] overflow-y-auto">
+            <div class="text-center">
+                <h1 id="results-title" class="text-3xl sm:text-4xl font-bold mb-4" style="color: var(--text-color);">Quiz Complete!</h1>
+                <p class="text-xl sm:text-2xl mb-2" style="color: var(--text-secondary);">Your Final Score is</p>
+                <p id="final-score" class="text-5xl sm:text-6xl font-extrabold bg-clip-text text-transparent bg-gradient-to-r from-green-400 to-blue-500 mb-8"></p>
+            </div>
+            
+            <div id="ai-summary-section" class="my-8">
+                <div class="text-center">
+                    <button id="ai-summary-btn" class="btn-icon bg-purple-600 hover:bg-purple-700 text-white font-bold py-3 px-6 rounded-lg transition-colors shadow-lg">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd" /></svg>
+                        Get AI Performance Summary
+                    </button>
+                </div>
+                <div id="ai-summary-container" class="hidden mt-4 p-6 rounded-xl border border-purple-500/30 shadow-inner" style="background-color: var(--card-bg);">
+                    <div id="ai-summary-loader" class="text-center">
+                        <div class="loader ease-linear rounded-full border-4 border-t-4 border-gray-200 h-12 w-12 mx-auto"></div>
+                        <p class="mt-4 text-purple-300">Your personal tutor is analyzing your results...</p>
+                    </div>
+                    <div id="ai-summary-content" class="hidden">
+                        <h3 class="text-2xl font-bold text-purple-400 mb-4">Performance Insights</h3>
+                        <p id="ai-summary-text" class="whitespace-pre-wrap" style="color: var(--text-secondary);"></p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="border-t my-8" style="border-color: var(--border-color);"></div>
+            <h2 class="text-2xl sm:text-3xl font-bold mb-6 text-center" style="color: var(--text-color);">Detailed Report</h2>
+            <div id="detailed-report" class="space-y-6"></div>
+            <div id="results-buttons" class="text-center mt-8 flex justify-center flex-wrap gap-4">
+                 <button id="create-flashcards-btn" class="bg-teal-600 hover:bg-teal-700 text-white font-bold py-3 px-6 rounded-lg hidden transition-colors shadow-md">Create Flashcards</button>
+                 <button id="review-mistakes-btn" class="bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-6 rounded-lg hidden transition-colors shadow-md">Review Mistakes</button>
+                <button id="reattempt-quiz-btn" class="font-bold py-3 px-6 rounded-lg transition-colors hover:bg-yellow-500 shadow-md" style="background-color: var(--color-warning); color: var(--text-color);">Re-attempt</button>
+                <button id="home-btn" class="font-bold py-3 px-6 rounded-lg transition-colors hover:opacity-90 shadow-md" style="background-color: var(--primary-color); color: var(--text-color);">Home</button>
+            </div>
+        </div>
+
+        <!-- Flashcard Viewer Modal -->
+        <div id="flashcard-modal" class="modal-container hidden fixed inset-0 bg-black bg-opacity-85 flex flex-col items-center justify-center p-4 z-50">
+            <div class="w-full max-w-2xl">
+                 <div class="flex justify-between items-center mb-4" style="color: var(--text-color);">
+                     <h2 id="flashcard-modal-title" class="text-2xl font-bold">Flashcards</h2>
+                     <button id="close-flashcard-btn" class="text-4xl hover:text-gray-400 transition-colors">&times;</button>
+                 </div>
+                <div class="flashcard-scene">
+                    <div id="flashcard" class="flashcard">
+                        <div id="flashcard-front" class="flashcard-face" style="background: rgba(55, 65, 81, 0.8); color: var(--text-color);"></div>
+                        <div id="flashcard-back" class="flashcard-face" style="background: rgba(31, 41, 55, 0.9); color: var(--text-secondary);"></div>
+                    </div>
+                </div>
+                 <div class="flex justify-between items-center mt-4" style="color: var(--text-color);">
+                     <button id="prev-flashcard-btn" class="font-bold py-2 px-5 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-colors hover:opacity-90" style="background-color: var(--primary-color); color: var(--text-color);">Previous</button>
+                     <span id="flashcard-counter" class="font-semibold text-lg"></span>
+                     <button id="next-flashcard-btn" class="font-bold py-2 px-5 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-colors hover:opacity-90" style="background-color: var(--primary-color); color: var(--text-color);">Next</button>
+                 </div>
+            </div>
+        </div>
+
+    </div>
+    
+    <!-- AI Study Buddy Chat -->
+    <button id="chat-icon" class="hidden fixed bottom-5 right-5 bg-purple-600 hover:bg-purple-700 text-white rounded-full p-4 shadow-xl transition-transform transform hover:scale-110">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" /></svg>
+    </button>
+    <div id="chat-modal" class="hidden modal-content glassmorphism rounded-2xl flex flex-col">
+        <div class="p-4 border-b flex justify-between items-center" style="border-color: var(--border-color); color: var(--text-color);">
+            <h3 class="text-lg font-bold">AI Study Buddy</h3>
+            <button id="close-chat-btn" class="text-3xl text-gray-400 hover:text-white">&times;</button>
+        </div>
+        <div id="chat-messages" class="flex-1 p-4 space-y-4 overflow-y-auto flex flex-col" style="color: var(--text-color);"></div>
+        <div class="p-4 border-t" style="border-color: var(--border-color);">
+            <div class="flex gap-2">
+                <input type="text" id="chat-input" class="w-full rounded-lg p-3 focus:outline-none focus:ring-2" style="background-color: var(--card-bg); border: 1px solid var(--border-color); color: var(--text-color); focus-ring-color: var(--primary-color);" placeholder="Ask about your results...">
+                <button id="send-chat-btn" class="rounded-lg px-4 transition-colors hover:opacity-90" style="background-color: var(--primary-color); color: var(--text-color);">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" /></svg>
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- NEW Debug Panel (Bug Hunter) -->
+    <div id="debug-panel" class="hidden rounded-xl p-4 flex flex-col gap-3">
+        <div class="flex justify-between items-center">
+             <h3 class="text-xl font-bold flex items-center">
+                 <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" /></svg>
+                 Bug Hunter Panel
+             </h3>
+             <button id="close-debug-btn" class="text-3xl text-gray-400 hover:text-white">&times;</button>
+        </div>
+        
+        <div class="border-t border-b py-2" style="border-color: var(--border-color);">
+             <h4 class="text-sm font-semibold mb-1" style="color: var(--color-debug);">Application State (Current)</h4>
+             <div id="debug-state-display" class="text-xs font-mono text-gray-300 max-h-40 overflow-y-auto p-1 rounded">
+                 Loading state...
+             </div>
+        </div>
+        
+        <div>
+             <h4 class="text-sm font-semibold mb-1" style="color: var(--color-debug);">Error Log (Runtime)</h4>
+             <div id="debug-log" class="text-xs">
+                 No errors captured yet.
+             </div>
+        </div>
+        
+        <button id="clear-debug-log-btn" class="w-full font-bold py-2 px-4 rounded-lg text-sm transition-colors hover:bg-gray-700" style="background-color: #374151; color: white;">Clear Logs</button>
+
+    </div>
+    <!-- END Debug Panel -->
+
+
+    <script>
+        // --- DOM Elements ---
+        const mainScreens = document.querySelectorAll('.main-screen');
+        const mainAppContent = document.getElementById('main-app-content');
+        const modeSelectionScreen = document.getElementById('mode-selection-screen');
+        const loadingScreen = document.getElementById('loading-screen');
+        const quizScreen = document.getElementById('quiz-screen');
+        const resultsScreen = document.getElementById('results-screen');
+        const errorScreen = document.getElementById('error-screen');
+        
+        // Page containers and Nav
+        const pageContents = document.querySelectorAll('.page-content');
+        const navButtons = document.querySelectorAll('.nav-btn');
+        const homePage = document.getElementById('home-page');
+        const quizzesPage = document.getElementById('quizzes-page');
+        const examsPage = document.getElementById('exams-page');
+        const flashcardsPage = document.getElementById('flashcards-page');
+        const settingsPage = document.getElementById('settings-page'); 
+        const quizHistoryList = document.getElementById('quiz-history-list');
+        const examHistoryList = document.getElementById('exam-history-list');
+        const flashcardHistoryList = document.getElementById('flashcard-history-list');
+        const clearQuizzesBtn = document.getElementById('clear-quizzes-btn');
+        const clearExamsBtn = document.getElementById('clear-exams-btn');
+        const clearFlashcardsBtn = document.getElementById('clear-flashcards-btn');
+
+        // Modals (Still keeping modals for confirm/feedback popups)
+        const resumeSessionModal = document.getElementById('resume-session-modal');
+        const summaryModal = document.getElementById('summary-modal');
+        const confirmModal = document.getElementById('confirm-modal');
+        const examSettingsModal = document.getElementById('exam-settings-modal');
+
+        // Home Buttons
+        const pdfUpload = document.getElementById('pdf-upload');
+        const startQuizBtn = document.getElementById('start-quiz-btn');
+        const neetExamBtn = document.getElementById('neet-exam-btn');
+        const summarizePdfBtn = document.getElementById('summarize-pdf-btn');
+        const generateFlashcardsBtn = document.getElementById('generate-flashcards-btn');
+        const fileNameDisplay = document.getElementById('file-name');
+        
+        // Mode/Settings Buttons
+        const practiceModeBtn = document.getElementById('practice-mode-btn');
+        const timedModeBtn = document.getElementById('timed-mode-btn');
+        const resumeBtn = document.getElementById('resume-btn');
+        const startNewBtn = document.getElementById('start-new-btn');
+        const numQuestionsInput = document.getElementById('num-questions-input');
+        const maxQuestionsInfo = document.getElementById('max-questions-info');
+        const timeLimitInput = document.getElementById('time-limit-input');
+        const cancelExamBtn = document.getElementById('cancel-exam-btn');
+        const startExamBtn = document.getElementById('start-exam-btn');
+        const exitQuizBtn = document.getElementById('exit-quiz-btn');
+
+        // Quiz Screen Elements
+        const progressBarInner = document.getElementById('progress-bar-inner');
+        const questionCounter = document.getElementById('question-counter');
+        const timerDisplay = document.getElementById('timer');
+        const scoreContainer = document.getElementById('score-container');
+        const scoreDisplay = document.getElementById('score');
+        const questionText = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+        const matchContainer = document.getElementById('match-container');
+        const prevBtn = document.getElementById('prev-btn');
+        const skipBtn = document.getElementById('skip-btn');
+        const hintBtn = document.getElementById('hint-btn');
+        const nextBtn = document.getElementById('next-btn');
+        const pauseQuizBtn = document.getElementById('pause-quiz-btn'); // NEW
+        
+        // Feedback Modal
+        const feedbackModal = document.getElementById('feedback-modal');
+        const feedbackTitle = document.getElementById('feedback-title');
+        const feedbackSubtitle = document.getElementById('feedback-subtitle');
+        const feedbackExplanation = document.getElementById('feedback-explanation');
+        const proceedBtn = document.getElementById('proceed-btn');
+
+
+        // Incomplete Quiz Modal
+        const incompleteQuizModal = document.getElementById('incomplete-quiz-modal');
+        const goToQuestionBtn = document.getElementById('go-to-question-btn');
+
+        // Results Screen Elements
+        const resultsTitle = document.getElementById('results-title');
+        const finalScoreDisplay = document.getElementById('final-score');
+        const detailedReportContainer = document.getElementById('detailed-report');
+        const reattemptQuizBtn = document.getElementById('reattempt-quiz-btn');
+        const reviewMistakesBtn = document.getElementById('review-mistakes-btn');
+        const createFlashcardsBtn = document.getElementById('create-flashcards-btn');
+        const homeBtn = document.getElementById('home-btn');
+        const errorMessage = document.getElementById('error-message');
+
+        // AI Summary Elements
+        const aiSummaryBtn = document.getElementById('ai-summary-btn');
+        const aiSummaryContainer = document.getElementById('ai-summary-container');
+        const aiSummaryLoader = document.getElementById('ai-summary-loader');
+        const aiSummaryContent = document.getElementById('ai-summary-content');
+        const aiSummaryText = document.getElementById('ai-summary-text');
+
+        // Summary Modal Elements
+        const closeSummaryBtn = document.getElementById('close-summary-btn');
+        const summaryLoader = document.getElementById('summary-loader');
+        const summaryContent = document.getElementById('summary-content');
+        const summaryText = document.getElementById('summary-text');
+        const copySummaryBtn = document.getElementById('copy-summary-btn');
+
+        // Dashboard Stats
+        const statAccuracy = document.getElementById('stat-accuracy');
+        const statCompleted = document.getElementById('stat-completed');
+        const statAverage = document.getElementById('stat-average');
+        
+        // STREAK & TIME ELEMENTS
+        const dailyStreakDisplay = document.getElementById('daily-streak');
+        const currentDateDisplay = document.getElementById('current-date');
+        const currentTimeDisplay = document.getElementById('current-time');
+        
+        // Confirmation Modal Elements
+        const confirmTitle = document.getElementById('confirm-title');
+        const confirmText = document.getElementById('confirm-text');
+        const confirmCancelBtn = document.getElementById('confirm-cancel-btn');
+        const confirmOkBtn = document.getElementById('confirm-ok-btn');
+
+        // Chat Elements
+        const chatIcon = document.getElementById('chat-icon');
+        const chatModal = document.getElementById('chat-modal');
+        const closeChatBtn = document.getElementById('close-chat-btn');
+        const chatMessages = document.getElementById('chat-messages');
+        const chatInput = document.getElementById('chat-input');
+        const sendChatBtn = document.getElementById('send-chat-btn');
+
+        // Flashcard Elements
+        const flashcardModal = document.getElementById('flashcard-modal');
+        const flashcardModalTitle = document.getElementById('flashcard-modal-title');
+        const closeFlashcardBtn = document.getElementById('close-flashcard-btn');
+        const flashcard = document.getElementById('flashcard');
+        const flashcardFront = document.getElementById('flashcard-front');
+        const flashcardBack = document.getElementById('flashcard-back');
+        const prevFlashcardBtn = document.getElementById('prev-flashcard-btn');
+        const nextFlashcardBtn = document.getElementById('next-flashcard-btn');
+        const flashcardCounter = document.getElementById('flashcard-counter');
+
+        // --- Profile Elements ---
+        const headerAvatar = document.getElementById('header-avatar');
+        const headerUsername = document.getElementById('header-username');
+        const profileAvatarPreview = document.getElementById('profile-avatar-preview');
+        const avatarUpload = document.getElementById('avatar-upload');
+        const fullNameInput = document.getElementById('full-name-input');
+        const saveProfileBtn = document.getElementById('save-profile-btn');
+
+        // --- Export/Import Elements ---
+        const exportDataBtn = document.getElementById('export-data-btn');
+        const importDataBtn = document.getElementById('import-data-btn');
+        const importFileInput = document.getElementById('import-file-input');
+        const clearAllDataBtn = document.getElementById('clear-all-data-btn');
+        
+        // --- Theme Elements ---
+        const themeDeepSpaceBtn = document.getElementById('theme-deep-space-btn');
+        const themeCrimsonFlashBtn = document.getElementById('theme-crimson-flash-btn');
+        const themeEmeraldLightBtn = document.getElementById('theme-emerald-light-btn');
+
+        // --- Debug Elements (NEW) ---
+        const developerModeToggle = document.getElementById('developer-mode-toggle');
+        const developerOptions = document.getElementById('developer-options');
+        const debugPanel = document.getElementById('debug-panel');
+        const debugStateDisplay = document.getElementById('debug-state-display');
+        const debugLog = document.getElementById('debug-log');
+        const closeDebugBtn = document.getElementById('close-debug-btn');
+        const clearDebugLogBtn = document.getElementById('clear-debug-log-btn');
+        const forceFinishQuizBtn = document.getElementById('force-finish-quiz-btn');
+        const clearSessionStorageBtn = document.getElementById('clear-session-storage-btn');
+
+
+        // --- App State ---
+        let currentFile = null;
+        let mainPdfText = '';
+        let answerKeyText = '';
+        let fullQuizData = [];
+        let currentQuizData = [];
+        let userAnswers = [];
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let timer;
+        let timeElapsed = 0;
+        let selectedOption = null;
+        let userMatches = {};
+        let quizMode = 'practice'; // Can be 'practice', 'timed', 'neet-exam', 'review'
+        let pdfAction = 'quiz';
+        let confirmCallback = null;
+        let chatHistory = [];
+        let flashcardDeck = [];
+        let currentFlashcardIndex = 0;
+        let userProfile = {};
+        let isQuizPaused = false; // NEW PAUSE STATE
+        
+        // --- Debug State (NEW) ---
+        let isDeveloperMode = false;
+        let errorLog = [];
+        let debugInterval;
+
+        // --- Sound Effects ---
+        let synth, correctSynth, incorrectSynth;
+        let isAudioInitialized = false;
+        let soundEnabled = true; 
+
+        if (typeof Tone !== 'undefined') {
+            synth = new Tone.Synth().toDestination();
+            correctSynth = new Tone.Synth({ oscillator: { type: "triangle" }, envelope: { attack: 0.005, decay: 0.1, sustain: 0.3, release: 1 } }).toDestination();
+            incorrectSynth = new Tone.Synth({ oscillator: { type: "square" }, envelope: { attack: 0.01, decay: 0.4, sustain: 0.1, release: 1 } }).toDestination();
+        }
+
+        // --- API Configuration ---
+        const API_KEY = 'AIzaSyCiHHMxMP3ajT0VMEKvpdWv0SPezuVrVCY';
+        // Corrected model name
+        const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${API_KEY}`;
+        
+        pdfjsLib.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.11.338/pdf.worker.min.js`;
+
+        // --- Event Listeners ---
+        window.addEventListener('load', initializeApp);
+        pdfUpload.addEventListener('change', handlePdfUpload);
+        startQuizBtn.addEventListener('click', () => { playSound('click'); pdfAction = 'quiz'; quizMode = null; pdfUpload.click(); });
+        neetExamBtn.addEventListener('click', () => { playSound('click'); pdfAction = 'quiz'; quizMode = 'neet-exam'; pdfUpload.click(); });
+        summarizePdfBtn.addEventListener('click', () => { playSound('click'); pdfAction = 'summarize'; pdfUpload.click(); });
+        generateFlashcardsBtn.addEventListener('click', () => { playSound('click'); pdfAction = 'flashcards'; pdfUpload.click(); });
+        
+        practiceModeBtn.addEventListener('click', () => { playSound('click'); setQuizMode('practice'); });
+        timedModeBtn.addEventListener('click', () => { playSound('click'); setQuizMode('timed'); });
+        
+        startExamBtn.addEventListener('click', startNeetExam);
+        cancelExamBtn.addEventListener('click', () => {
+            playSound('click');
+            examSettingsModal.classList.add('hidden');
+            showScreen(mainAppContent);
+            showPage('home-page');
+        });
+
+        resumeBtn.addEventListener('click', () => { playSound('click'); resumeQuiz(); });
+        startNewBtn.addEventListener('click', () => { playSound('click'); startNewQuiz(); });
+        prevBtn.addEventListener('click', () => { playSound('click'); handlePreviousQuestion(); });
+        skipBtn.addEventListener('click', () => { playSound('click'); handleSkipQuestion(); });
+        hintBtn.addEventListener('click', () => { playSound('click'); getAIHint(); });
+        nextBtn.addEventListener('click', () => { playSound('click'); handleNextQuestion(); });
+        proceedBtn.addEventListener('click', () => { playSound('click'); proceedToNext(); });
+        reattemptQuizBtn.addEventListener('click', () => { playSound('click'); reattemptQuiz(); });
+        reviewMistakesBtn.addEventListener('click', () => { playSound('click'); reviewMistakes(); });
+        createFlashcardsBtn.addEventListener('click', () => { playSound('click'); createFlashcardsFromMistakes(); });
+        goToQuestionBtn.addEventListener('click', () => { playSound('click'); handleGoToUnanswered(); });
+        exitQuizBtn.addEventListener('click', () => {
+             showConfirmModal("Are you sure you want to exit the quiz? Your progress will be lost.", () => {
+                 clearQuizState();
+                 clearInterval(timer);
+                 showScreen(mainAppContent);
+                 showPage('home-page');
+                 chatIcon.classList.add('hidden');
+                 chatModal.classList.add('hidden');
+             });
+        });
+        homeBtn.addEventListener('click', () => {
+            playSound('click');
+            showScreen(mainAppContent);
+            showPage('home-page');
+            chatIcon.classList.add('hidden');
+            chatModal.classList.add('hidden');
+        });
+        
+        clearQuizzesBtn.addEventListener('click', () => {
+             playSound('click');
+             showConfirmModal("Are you sure you want to delete all your regular quiz history? This cannot be undone.", () => {
+                 localStorage.removeItem('quizHistory');
+                 updateDashboard();
+             });
+        });
+        clearExamsBtn.addEventListener('click', () => {
+             playSound('click');
+             showConfirmModal("Are you sure you want to delete all your NEET exam history? This cannot be undone.", () => {
+                 localStorage.removeItem('examHistory');
+                 updateDashboard();
+             });
+        });
+        clearFlashcardsBtn.addEventListener('click', () => {
+             playSound('click');
+             showConfirmModal("Are you sure you want to delete all your flashcard history? This cannot be undone.", () => {
+                 localStorage.removeItem('flashcardHistory');
+                 updateDashboard();
+             });
+        });
+
+        aiSummaryBtn.addEventListener('click', () => { playSound('click'); getAIPerformanceSummary(); });
+        quizHistoryList.addEventListener('click', handleHistoryClick);
+        examHistoryList.addEventListener('click', handleHistoryClick);
+        flashcardHistoryList.addEventListener('click', handleFlashcardHistoryClick);
+        closeSummaryBtn.addEventListener('click', () => { playSound('click'); summaryModal.classList.add('hidden'); });
+        copySummaryBtn.addEventListener('click', () => { playSound('click'); copySummary(); });
+        confirmCancelBtn.addEventListener('click', () => { playSound('click'); confirmModal.classList.add('hidden'); });
+        confirmOkBtn.addEventListener('click', () => {
+            playSound('click');
+            confirmModal.classList.add('hidden');
+            if(confirmCallback) confirmCallback();
+        });
+        
+        chatIcon.addEventListener('click', () => { playSound('click'); chatModal.classList.toggle('hidden'); });
+        closeChatBtn.addEventListener('click', () => { playSound('click'); chatModal.classList.add('hidden'); });
+        sendChatBtn.addEventListener('click', () => { playSound('click'); handleSendMessage(); });
+        chatInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                playSound('click');
+                handleSendMessage();
+            }
+        });
+
+        closeFlashcardBtn.addEventListener('click', () => { playSound('click'); flashcardModal.classList.add('hidden'); });
+        flashcard.addEventListener('click', () => { playSound('click'); flashcard.classList.toggle('is-flipped'); });
+        prevFlashcardBtn.addEventListener('click', () => { playSound('click'); showPreviousFlashcard(); });
+        nextFlashcardBtn.addEventListener('click', () => { playSound('click'); showNextFlashcard(); });
+
+        navButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                playSound('click');
+                const pageId = button.id.replace('nav-', '') + '-page';
+                
+                // Special handling for settings page to load profile before showing
+                if (pageId === 'settings-page') {
+                    fullNameInput.value = userProfile.name;
+                    profileAvatarPreview.src = userProfile.avatar || createDefaultAvatar(userProfile.name);
+                    updateThemeButtonStates(localStorage.getItem('appTheme') || 'deep-space');
+                    loadDeveloperMode(); // Load developer mode state
+                }
+
+                showPage(pageId);
+            });
+        });
+        
+        profileAvatarPreview.parentElement.addEventListener('click', () => { playSound('click'); avatarUpload.click(); });
+        avatarUpload.addEventListener('change', handleAvatarUpload);
+        saveProfileBtn.addEventListener('click', () => { playSound('click'); saveProfile(); });
+
+        // --- Export/Import Event Listeners ---
+        exportDataBtn.addEventListener('click', () => { playSound('click'); exportData(); });
+        importDataBtn.addEventListener('click', () => { playSound('click'); importFileInput.click(); });
+        importFileInput.addEventListener('change', importData);
+        clearAllDataBtn.addEventListener('click', () => { playSound('click'); clearAllData(); });
+        // --- END Export/Import Event Listeners ---
+        
+        // --- Theme Event Listeners ---
+        themeDeepSpaceBtn.addEventListener('click', () => { playSound('click'); applyTheme('deep-space'); });
+        themeCrimsonFlashBtn.addEventListener('click', () => { playSound('click'); applyTheme('crimson-flash'); });
+        themeEmeraldLightBtn.addEventListener('click', () => { playSound('click'); applyTheme('emerald-light'); });
+
+        // --- Debug Event Listeners (NEW) ---
+        developerModeToggle.addEventListener('change', toggleDeveloperMode);
+        closeDebugBtn.addEventListener('click', () => debugPanel.classList.add('hidden'));
+        clearDebugLogBtn.addEventListener('click', () => { errorLog = []; updateDebugPanel(); });
+        forceFinishQuizBtn.addEventListener('click', () => { playSound('click'); forceFinishQuiz(); });
+        clearSessionStorageBtn.addEventListener('click', () => { playSound('click'); clearQuizState(); showConfirmModal("Quiz session data cleared.", () => {}); });
+
+        // --- Pause Button Listener (NEW) ---
+        pauseQuizBtn.addEventListener('click', () => { playSound('click'); togglePause(); });
+
+        
+        // --- Keyboard Shortcuts ---
+        document.addEventListener('keydown', (e) => {
+            // Check if a modal is currently open and active
+            const isModalOpen = !confirmModal.classList.contains('hidden') || !feedbackModal.classList.contains('hidden');
+
+            if (!isModalOpen) {
+                // Next/Previous for quiz screen
+                if (!quizScreen.classList.contains('hidden')) {
+                    if (e.key === 'ArrowRight' || e.key === ' ') {
+                        e.preventDefault();
+                        if (!nextBtn.disabled) {
+                            handleNextQuestion();
+                        }
+                    } else if (e.key === 'ArrowLeft') {
+                        e.preventDefault();
+                        if (!prevBtn.disabled) {
+                            handlePreviousQuestion();
+                        }
+                    } else if (e.key === 'p' || e.key === 'P') { // Pause shortcut
+                        if (quizMode === 'practice') {
+                             e.preventDefault();
+                             togglePause();
+                        }
+                    }
+                }
+            }
+            
+            // Exit button shortcut: Now includes Escape
+            if (!quizScreen.classList.contains('hidden') && (e.key === 'Escape' || e.key === 'Backspace')) {
+                e.preventDefault();
+                exitQuizBtn.click();
+            }
+
+            // Confirm/Cancel for modals
+            if (!confirmModal.classList.contains('hidden')) {
+                if (e.key === ' ') {
+                    e.preventDefault();
+                    confirmOkBtn.click();
+                } else if (e.key === 'Escape') {
+                    e.preventDefault();
+                    confirmCancelBtn.click();
+                }
+            }
+
+            // Continue button shortcut for feedback modal
+            if (!feedbackModal.classList.contains('hidden') && e.key === ' ') {
+                e.preventDefault();
+                proceedBtn.click();
+            }
+        });
+
+
+        // --- Functions ---
+        
+        function showScreen(screenToShow) {
+            mainScreens.forEach(screen => screen.classList.add('hidden'));
+            screenToShow.classList.remove('hidden');
+            if (isDeveloperMode) {
+                // Update debug panel every time screen changes
+                updateDebugPanel(); 
+            }
+        }
+
+        function showPage(pageIdToShow) {
+            pageContents.forEach(page => page.classList.add('hidden'));
+            document.getElementById(pageIdToShow).classList.remove('hidden');
+
+            navButtons.forEach(btn => {
+                const correspondingPageId = btn.id.replace('nav-', '') + '-page';
+                btn.classList.toggle('active', correspondingPageId === pageIdToShow);
+            });
+        }
+
+        function initializeApp() {
+            loadProfile();
+            loadTheme(); // Load saved theme first
+            loadDeveloperMode(false); // Load dev mode setting without immediate toggle
+            overrideConsole(); // Start capturing errors immediately
+            updateDashboard();
+            // Initialize Clock and Streak
+            updateClock();
+            setInterval(updateClock, 1000); // Update time every second
+            loadStreak();
+            
+            const savedStateJSON = localStorage.getItem('quizSession');
+            if (savedStateJSON) {
+                resumeSessionModal.classList.remove('hidden');
+            } else {
+                showScreen(mainAppContent);
+                showPage('home-page');
+            }
+        }
+
+        // --- Debug Functions (NEW) ---
+
+        function loadDeveloperMode(updateUI = true) {
+            isDeveloperMode = localStorage.getItem('developerMode') === 'true';
+            if (updateUI) {
+                 developerModeToggle.checked = isDeveloperMode;
+                 developerOptions.classList.toggle('hidden', !isDeveloperMode);
+                 if (isDeveloperMode) {
+                     debugPanel.classList.remove('hidden');
+                     debugInterval = setInterval(updateDebugPanel, 1000);
+                 } else {
+                     debugPanel.classList.add('hidden');
+                     clearInterval(debugInterval);
+                 }
+            }
+        }
+
+        function toggleDeveloperMode() {
+            isDeveloperMode = developerModeToggle.checked;
+            localStorage.setItem('developerMode', isDeveloperMode);
+            loadDeveloperMode(true);
+        }
+
+        function overrideConsole() {
+            // Capture console errors
+            const originalError = console.error;
+            console.error = function(...args) {
+                const timestamp = new Date().toLocaleTimeString();
+                const logEntry = { type: 'ERROR', message: args.map(a => String(a)).join(' '), timestamp: timestamp };
+                errorLog.unshift(logEntry);
+                errorLog = errorLog.slice(0, 10); // Keep last 10 errors
+                updateDebugPanel();
+                originalError.apply(console, args);
+            };
+
+            // Capture unhandled runtime errors
+            window.onerror = function(message, source, lineno, colno, error) {
+                const timestamp = new Date().toLocaleTimeString();
+                const logEntry = { 
+                    type: 'GLOBAL_ERROR', 
+                    message: `${message} at ${source}:${lineno}`, 
+                    timestamp: timestamp 
+                };
+                errorLog.unshift(logEntry);
+                errorLog = errorLog.slice(0, 10);
+                updateDebugPanel();
+                return false; // Allow default logging
+            };
+        }
+
+        function updateDebugPanel() {
+            if (!isDeveloperMode) return;
+
+            // 1. Update Application State
+            let stateHtml = `
+                <p><strong>Dev Mode Active:</strong> ${isDeveloperMode}</p>
+                <p><strong>Quiz Screen Active:</strong> ${!quizScreen.classList.contains('hidden')}</p>
+                <p><strong>Quiz Mode:</strong> ${quizMode}</p>
+                <p><strong>Quiz Paused:</strong> ${isQuizPaused}</p>
+                <p><strong>File:</strong> ${currentFile ? currentFile.name : 'None'}</p>
+                <p><strong>Q Index:</strong> ${currentQuestionIndex} / ${currentQuizData.length}</p>
+                <p><strong>User Answers:</strong> ${userAnswers.filter(a => a !== undefined && a !== null).length} / ${currentQuizData.length}</p>
+            `;
+            debugStateDisplay.innerHTML = stateHtml;
+
+            // 2. Update Error Log
+            if (errorLog.length === 0) {
+                debugLog.innerHTML = '<span class="log-info">No errors captured yet.</span>';
+            } else {
+                debugLog.innerHTML = errorLog.map(log => {
+                    const typeClass = log.type === 'ERROR' || log.type === 'GLOBAL_ERROR' ? 'log-error' : 'log-info';
+                    return `<div class="${typeClass}">[${log.timestamp}][${log.type}] ${log.message}</div>`;
+                }).join('');
+            }
+        }
+
+        function forceFinishQuiz() {
+            if (!currentQuizData || currentQuizData.length === 0) {
+                 showConfirmModal("No active quiz session to force finish.", () => {});
+                 return;
+            }
+            showConfirmModal("⚠️ DEV: Are you sure you want to force the quiz to finish? This will calculate the score based on attempted questions.", () => {
+                // Stop any timer
+                clearInterval(timer);
+                // Go straight to results
+                showResults(false);
+            });
+        }
+        
+        // --- End Debug Functions ---
+
+
+        function loadTheme() {
+            const savedTheme = localStorage.getItem('appTheme') || 'deep-space';
+            applyTheme(savedTheme, false);
+        }
+
+        function applyTheme(themeName, save = true) {
+            const themeClasses = ['theme-deep-space', 'theme-crimson-flash', 'theme-emerald-light'];
+            
+            // Remove all theme classes
+            document.body.classList.remove(...themeClasses);
+            
+            // Add the selected theme class
+            document.body.classList.add(`theme-${themeName}`);
+
+            // Handle global contrast/text color for Tailwind classes that don't auto-adjust well
+            if (themeName === 'solar-flare') {
+                document.body.classList.add('text-gray-800');
+                document.body.classList.remove('text-white');
+            } else {
+                document.body.classList.add('text-white');
+                document.body.classList.remove('text-gray-800');
+            }
+
+            if (save) {
+                localStorage.setItem('appTheme', themeName);
+            }
+
+            // Update button visual state in settings (if setting page is visible)
+            updateThemeButtonStates(themeName);
+        }
+
+        function updateThemeButtonStates(activeTheme) {
+            const buttons = [
+                { id: 'theme-deep-space-btn', name: 'deep-space' },
+                { id: 'theme-crimson-flash-btn', name: 'crimson-flash' }, 
+                { id: 'theme-emerald-light-btn', name: 'emerald-light' }
+            ];
+
+            buttons.forEach(btnInfo => {
+                const btn = document.getElementById(btnInfo.id);
+                if (btn) {
+                    // Reset all states
+                    btn.classList.remove('ring-4', 'ring-offset-2', 'ring-indigo-400', 'ring-rose-400', 'ring-emerald-400', 'ring-amber-500', 'ring-offset-slate-900', 'ring-offset-white');
+
+                    if (btnInfo.name === activeTheme) {
+                        btn.classList.add('ring-4', 'ring-offset-2');
+                        
+                        // Set ring color based on theme accent
+                        if (activeTheme === 'deep-space') {
+                            btn.classList.add('ring-indigo-400', 'ring-offset-slate-900');
+                        } else if (activeTheme === 'crimson-flash') {
+                            btn.classList.add('ring-rose-400', 'ring-offset-slate-900');
+                        } else if (activeTheme === 'emerald-light') {
+                            btn.classList.add('ring-emerald-400', 'ring-offset-slate-900');
+                        } 
+                    }
+                }
+            });
+        }
+        
+        // Clock Functions
+        function formatDate(date) {
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            return date.toLocaleDateString(undefined, options);
+        }
+
+        function updateClock() {
+            const now = new Date();
+            currentDateDisplay.textContent = formatDate(now);
+            
+            // Format time (e.g., 10:30:45 AM)
+            const timeOptions = { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true };
+            currentTimeDisplay.textContent = now.toLocaleTimeString(undefined, timeOptions);
+        }
+        // END Clock Functions
+
+        async function initializeAudio() {
+            if (typeof Tone !== 'undefined' && !isAudioInitialized) {
+                await Tone.start();
+                isAudioInitialized = true;
+            }
+        }
+
+        function playSound(type) {
+            if (!soundEnabled || !isAudioInitialized) return;
+            try {
+                if (type === 'click') synth.triggerAttackRelease("C4", "8n");
+                if (type === 'correct') correctSynth.triggerAttackRelease("C5", "8n", Tone.now());
+                if (type === 'incorrect') incorrectSynth.triggerAttackRelease("C3", "8n", Tone.now());
+                if (type === 'finish') correctSynth.triggerAttackRelease("G5", "4n", Tone.now());
+            } catch (e) {
+                console.warn("Could not play sound:", e);
+            }
+        }
+
+        async function handlePdfUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            currentFile = file;
+            fileNameDisplay.textContent = `Selected: ${file.name}`;
+            
+            showScreen(loadingScreen);
+            document.getElementById('loading-message').textContent = 'Reading your PDF...';
+
+            try {
+                const fileReader = new FileReader();
+                fileReader.onload = async function(e) {
+                    const typedarray = new Uint8Array(e.target.result);
+                    const pdf = await pdfjsLib.getDocument(typedarray).promise;
+                    
+                    const numPages = pdf.numPages;
+                    let textPromises = [];
+                    
+                    for (let i = 1; i <= numPages; i++) {
+                        textPromises.push(
+                            pdf.getPage(i).then(page => 
+                                page.getTextContent().then(textContent => 
+                                    textContent.items.map(item => item.str).join(' ')
+                                )
+                            )
+                        );
+                    }
+                    
+                    const pageTexts = await Promise.all(textPromises);
+                    
+                    if (pdfAction === 'quiz') {
+                             if (pageTexts.length > 1) {
+                                 answerKeyText = pageTexts[pageTexts.length - 1];
+                                 mainPdfText = pageTexts.slice(0, -1).join('\n\n');
+                             } else {
+                                 mainPdfText = pageTexts[0] || '';
+                                 answerKeyText = '';
+                             }
+                             generateQuiz();
+                    } else if (pdfAction === 'summarize') {
+                        mainPdfText = pageTexts.join('\n\n');
+                        generateSummary(mainPdfText);
+                    } else if (pdfAction === 'flashcards') {
+                        mainPdfText = pageTexts.join('\n\n');
+                        generateFlashcardsFromPdf(mainPdfText);
+                    }
+                };
+                fileReader.readAsArrayBuffer(file);
+            } catch (err) {
+                 console.error('Error parsing PDF:', err);
+                 showError('Failed to read the PDF file. It might be corrupted or protected.');
+            }
+        }
+        
+        async function generateQuiz() {
+            await initializeAudio();
+            if (!mainPdfText) {
+                showError("No text was extracted from the PDF's main pages.");
+                return;
+            }
+            showScreen(loadingScreen);
+            document.getElementById('loading-message').textContent = 'AI is building your quiz...';
+
+            const prompt = `You are a highly intelligent AI Quiz Generator, specialized in analyzing educational documents to create accurate quizzes. Your task is to create a flawless JSON array of quiz questions based on the provided text.
+
+**CRITICAL INSTRUCTIONS:**
+1.  **Analyze the Main Text:** Thoroughly scan the main text to identify all questions.
+2.  **Question Types:**
+    * **"mcq":** Standard multiple-choice questions.
+    * **"match":** This is a critical task. You must accurately identify "Match the Column" questions. Look for explicit headers like "Column A" and "Column B", or tabular data that represents a matching task. Be very strict. If a question looks like a match but is formatted ambiguously, discard it.
+3.  **Use the Answer Key:** The provided "Answer Key Text" contains the correct answers. For **every single question** you generate, you **MUST** cross-reference it with the answer key to determine the \`correctAnswer\` or \`correctMatches\`. If you find a question in the main text but cannot find its corresponding answer in the key, **discard the question**.
+4.  **Generate Explanations:** If the source text provides an explanation, use it. If not, you must generate a new, clear, and concise explanation for why the correct answer is correct. This is mandatory.
+5.  **JSON Output Format:** The final output **MUST** be a single, valid JSON array \`[]\`. Do not include any text, notes, or apologies outside of this JSON array.
+
+**--- DETAILED "MATCH THE COLUMN" INSTRUCTIONS ---**
+If you see text like this:
+"Q5. Match the items in Column I with Column II.
+    Column I            Column II
+(A) Jupiter           (p) Red Planet
+(B) Mars              (q) Largest Planet
+(C) Venus             (r) Morning Star"
+
+And the answer key says "5. (A)-(q), (B)-(p), (C)-(r)", you MUST format it into this exact JSON structure:
+\`{
+    "type": "match",
+    "question": "Match the items in Column I with Column II.",
+    "columnA": ["Jupiter", "Mars", "Venus"],
+    "columnB": ["Red Planet", "Largest Planet", "Morning Star"],
+    "correctMatches": {
+        "Jupiter": "Largest Planet",
+        "Mars": "Red Planet",
+        "Venus": "Morning Star"
+    },
+    "explanation": "Jupiter is the largest planet in our solar system. Mars is known as the Red Planet due to its iron oxide surface. Venus is often called the Morning Star as it is visible in the sky before sunrise."
+}\`
+The items in \`columnB\` should be a list of the options, not including their labels (p, q, r). The \`correctMatches\` object maps the item from Column A to its correct corresponding item from Column B.
+
+**INPUT:**
+--- Main Document Text ---
+${mainPdfText}
+--- End of Main Document Text ---
+--- Answer Key Text ---
+${answerKeyText}
+--- End of Answer Key Text ---`;
+
+            const payload = { 
+                contents: [{ parts: [{ text: prompt }] }],
+                generationConfig: { responseMimeType: "application/json" } 
+            };
+            
+            try {
+                const response = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+                if (!response.ok) {
+                    const errorBody = await response.json();
+                    throw new Error(`API Error (${response.status}): ${errorBody.error.message}`);
+                }
+                const result = await response.json();
+                
+                if (result.candidates && result.candidates[0].content && result.candidates[0].content.parts.length > 0) {
+                    const jsonText = result.candidates[0].content.parts[0].text;
+                    const parsedQuizData = JSON.parse(jsonText);
+                    if (Array.isArray(parsedQuizData) && parsedQuizData.length > 0) {
+                        fullQuizData = parsedQuizData;
+                        if (quizMode === 'neet-exam') {
+                            showNeetSettingsModal();
+                        } else {
+                            showScreen(modeSelectionScreen);
+                        }
+                    } else { throw new Error("API returned empty or invalid question data."); }
+                } else { throw new Error("Could not find quiz data in the API response."); }
+            } catch (error) {
+                console.error('Error fetching from Gemini API:', error);
+                showError(`Failed to generate the quiz. Reason: ${error.message}. The AI might not have found valid questions or the response was not valid JSON.`);
+            }
+        }
+        
+        async function generateSummary(mainPdfText) {
+            await initializeAudio();
+            if (!mainPdfText) {
+                showError("No text was extracted from the PDF to summarize.");
+                return;
+            }
+            showScreen(loadingScreen);
+            document.getElementById('loading-message').textContent = 'AI is summarizing your document...';
+
+            const prompt = `You are an expert academic summarizer. Analyze the following text extracted from a PDF and provide a comprehensive yet concise summary. 
+**Formatting Instructions:**
+- Use Markdown for formatting.
+- Use '###' for main headings.
+- Use '**' to bold key terms.
+- Use '*' for bullet points to list important details.
+- Ensure the output is well-structured and easy to read.
+
+--- PDF Text ---
+${mainPdfText}
+--- End of PDF Text ---`;
+
+            const payload = { contents: [{ parts: [{ text: prompt }] }] };
+
+            try {
+                const response = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+                if (!response.ok) {
+                    const errorBody = await response.json();
+                    throw new Error(`API Error (${response.status}): ${errorBody.error.message}`);
+                }
+                const result = await response.json();
+                
+                if (result.candidates && result.candidates[0].content && result.candidates[0].content.parts.length > 0) {
+                    let summary = result.candidates[0].content.parts[0].text;
+                    
+                    // Basic Markdown to HTML conversion for display
+                    summary = summary.replace(/### (.*?)\n/g, '<h3>$1</h3>');
+                    summary = summary.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+                    summary = summary.replace(/^\* (.*?)$/gm, '<ul><li>$1</li></ul>');
+                    summary = summary.replace(/<\/ul>\n<ul>/g, '');
+
+                    summaryText.innerHTML = summary;
+                    showScreen(mainAppContent);
+                    showPage('home-page');
+                    summaryModal.classList.remove('hidden');
+                    summaryLoader.classList.add('hidden');
+                    summaryContent.classList.remove('hidden');
+                    
+                } else {
+                    throw new Error("Could not find summary data in the API response.");
+                }
+            } catch (error) {
+                console.error('Error fetching summary from Gemini API:', error);
+                showError(`Failed to generate the summary. Reason: ${error.message}.`);
+            }
+        }
+
+        function copySummary() {
+            const textToCopy = summaryText.innerText;
+            const textArea = document.createElement('textarea');
+            textArea.value = textToCopy;
+            document.body.appendChild(textArea);
+            textArea.select();
+            try {
+                document.execCommand('copy');
+                copySummaryBtn.textContent = 'Copied!';
+                setTimeout(() => { copySummaryBtn.textContent = 'Copy Summary'; }, 2000);
+            } catch (err) {
+                console.error('Failed to copy text: ', err);
+                copySummaryBtn.textContent = 'Copy Failed';
+                 setTimeout(() => { copySummaryBtn.textContent = 'Copy Summary'; }, 2000);
+            }
+            document.body.removeChild(textArea);
+        }
+
+        function setQuizMode(mode) {
+            quizMode = mode;
+            currentQuizData = [...fullQuizData];
+            startQuiz();
+        }
+
+        function showNeetSettingsModal() {
+            maxQuestionsInfo.textContent = `Max available: ${fullQuizData.length}`;
+            numQuestionsInput.max = fullQuizData.length;
+            numQuestionsInput.value = Math.min(50, fullQuizData.length); // Default value
+            timeLimitInput.value = Math.min(50, fullQuizData.length); // Default 1 min per question
+            examSettingsModal.classList.remove('hidden');
+        }
+
+        function startNeetExam() {
+            const numQuestions = parseInt(numQuestionsInput.value);
+            const timeLimit = parseInt(timeLimitInput.value);
+
+            if (isNaN(numQuestions) || numQuestions <= 0 || numQuestions > fullQuizData.length) {
+                // Using a message box instead of alert()
+                showConfirmModal(`Please enter a valid number of questions (1-${fullQuizData.length}).`, () => {});
+                return;
+            }
+            if (isNaN(timeLimit) || timeLimit <= 0) {
+                // Using a message box instead of alert()
+                showConfirmModal("Please enter a valid time limit.", () => {});
+                return;
+            }
+
+            currentQuizData = [...fullQuizData].sort(() => 0.5 - Math.random()).slice(0, numQuestions);
+            timeElapsed = timeLimit * 60;
+            quizMode = 'neet-exam';
+            examSettingsModal.classList.add('hidden');
+            startQuiz();
+        }
+
+        function startQuiz() {
+            showScreen(quizScreen);
+            currentQuestionIndex = 0;
+            score = 0;
+            userAnswers = new Array(currentQuizData.length).fill(undefined);
+            scoreDisplay.textContent = score;
+            isQuizPaused = false;
+            
+            hintBtn.style.display = quizMode === 'neet-exam' ? 'none' : 'inline-flex';
+            scoreContainer.style.display = quizMode === 'neet-exam' ? 'none' : 'inline-block';
+            pauseQuizBtn.classList.toggle('hidden', quizMode !== 'practice');
+
+            clearInterval(timer);
+            if (quizMode === 'timed' || quizMode === 'neet-exam') {
+                if(quizMode === 'timed') timeElapsed = currentQuizData.length * 30;
+                startMasterTimer();
+            }
+
+            displayQuestion();
+        }
+
+        function displayQuestion() {
+            resetQuestionState();
+            saveQuizState();
+            const currentQuestion = currentQuizData[currentQuestionIndex];
+            
+            updateProgressBar();
+            questionCounter.textContent = `Question ${currentQuestionIndex + 1} / ${currentQuizData.length}`;
+            questionText.textContent = currentQuestion.question;
+            
+            optionsContainer.classList.add('hidden');
+            matchContainer.classList.add('hidden');
+
+            if (currentQuestion.type === 'match') {
+                displayMatchQuestion(currentQuestion);
+            } else {
+                displayMCQQuestion(currentQuestion);
+            }
+            
+            const previousAnswer = userAnswers[currentQuestionIndex];
+            if (previousAnswer !== undefined && previousAnswer !== null) {
+                if(currentQuestion.type === 'match') {
+                    userMatches = { ...previousAnswer };
+                    setTimeout(() => {
+                        const colBContainer = document.getElementById('col-b-container');
+                        if (!colBContainer) return;
+                        const allBItems = Array.from(colBContainer.querySelectorAll('.match-item'));
+                        Object.entries(userMatches).forEach(([keyA, valB]) => {
+                            const dropZone = matchContainer.querySelector(`[data-col-a-item="${keyA}"]`);
+                            const draggableItem = allBItems.find(item => item.dataset.colBItem === valB);
+                            if(dropZone && draggableItem) {
+                                dropZone.appendChild(draggableItem);
+                            }
+                        });
+                    }, 0);
+                } else {
+                    const optionButton = Array.from(optionsContainer.children).find(btn => btn.textContent === previousAnswer);
+                    selectOption(optionButton, previousAnswer);
+                }
+                nextBtn.disabled = false;
+            }
+
+            prevBtn.disabled = currentQuestionIndex === 0;
+            nextBtn.textContent = (currentQuestionIndex === currentQuizData.length - 1) ? 'Finish' : 'Next';
+
+            if (quizMode === 'practice') {
+                startPracticeTimer();
+            }
+
+            if (isDeveloperMode) updateDebugPanel();
+        }
+        
+        function updateProgressBar() {
+            const progress = ((currentQuestionIndex + 1) / currentQuizData.length) * 100;
+            progressBarInner.style.width = `${progress}%`;
+        }
+
+        function togglePause() {
+            if (quizMode !== 'practice') return;
+
+            isQuizPaused = !isQuizPaused;
+            saveQuizState(); // Save pause state
+            
+            if (isQuizPaused) {
+                clearInterval(timer);
+                pauseQuizBtn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd" /></svg> Resume';
+                pauseQuizBtn.style.backgroundColor = 'var(--color-success)';
+                pauseQuizBtn.style.color = 'white';
+                // Disable interactions
+                questionText.classList.add('opacity-50');
+                optionsContainer.style.pointerEvents = 'none';
+                matchContainer.style.pointerEvents = 'none';
+                prevBtn.disabled = true;
+                skipBtn.disabled = true;
+                hintBtn.disabled = true;
+                nextBtn.disabled = true;
+            } else {
+                startPracticeTimer();
+                pauseQuizBtn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM7 8a1 1 0 012 0v4a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v4a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd" /></svg> Pause';
+                pauseQuizBtn.style.backgroundColor = 'var(--color-warning)';
+                pauseQuizBtn.style.color = 'var(--text-color)';
+                // Re-enable interactions
+                questionText.classList.remove('opacity-50');
+                optionsContainer.style.pointerEvents = 'auto';
+                matchContainer.style.pointerEvents = 'auto';
+                prevBtn.disabled = currentQuestionIndex === 0;
+                skipBtn.disabled = false;
+                hintBtn.disabled = false;
+                
+                // Re-check next button state based on current answer
+                const currentQ = currentQuizData[currentQuestionIndex];
+                if (currentQ.type === 'match') {
+                     const allADropped = matchContainer.querySelectorAll('.drop-zone .match-item').length === currentQ.columnA.length;
+                     nextBtn.disabled = !allADropped;
+                } else {
+                     nextBtn.disabled = selectedOption === null;
+                }
+            }
+            if (isDeveloperMode) updateDebugPanel();
+        }
+
+        function startPracticeTimer() {
+            if (isQuizPaused) return; // Prevent starting if paused
+
+            timeElapsed = 0;
+            timerDisplay.textContent = timeElapsed;
+            timer = setInterval(() => {
+                if (!isQuizPaused) {
+                    timeElapsed++;
+                    timerDisplay.textContent = timeElapsed;
+                }
+            }, 1000);
+        }
+
+        function startMasterTimer() {
+            timerDisplay.textContent = formatTime(timeElapsed);
+            timer = setInterval(() => {
+                timeElapsed--;
+                timerDisplay.textContent = formatTime(timeElapsed);
+                if (timeElapsed <= 0) {
+                    clearInterval(timer);
+                    showResults(true);
+                }
+            }, 1000);
+        }
+
+        function formatTime(seconds) {
+            const minutes = Math.floor(seconds / 60);
+            const remainingSeconds = seconds % 60;
+            return `${minutes}:${remainingSeconds < 10 ? '0' : ''}${remainingSeconds}`;
+        }
+
+        function resetQuestionState() {
+            optionsContainer.style.pointerEvents = 'auto';
+            nextBtn.disabled = true;
+            selectedOption = null;
+            userMatches = {};
+            if (quizMode === 'practice') {
+                clearInterval(timer);
+                timeElapsed = 0;
+                timerDisplay.textContent = timeElapsed;
+            }
+        }
+
+        function selectOption(button, option) {
+            if (!button || isQuizPaused) return; // Check if paused
+
+            // If Tone.js is not initialized (first click), it will attempt to initialize here.
+            initializeAudio(); 
+            
+            playSound('click');
+            selectedOption = option;
+            Array.from(optionsContainer.children).forEach(btn => btn.classList.remove('selected'));
+            button.classList.add('selected');
+            nextBtn.disabled = false;
+        }
+
+        function handlePreviousQuestion() {
+            if (currentQuestionIndex > 0) {
+                if (quizMode === 'practice') clearInterval(timer);
+                const currentQ = currentQuizData[currentQuestionIndex];
+                if (currentQ.type === 'match') {
+                    userAnswers[currentQuestionIndex] = Object.keys(userMatches).length > 0 ? { ...userMatches } : null;
+                } else {
+                    userAnswers[currentQuestionIndex] = selectedOption;
+                }
+                currentQuestionIndex--;
+                displayQuestion();
+            }
+        }
+
+        function handleSkipQuestion() {
+            if (isQuizPaused) return; // Check if paused
+
+            if (quizMode === 'practice') clearInterval(timer);
+            userAnswers[currentQuestionIndex] = null;
+            if (currentQuestionIndex < currentQuizData.length - 1) {
+                currentQuestionIndex++;
+                displayQuestion();
+            } else {
+                handleNextQuestion();
+            }
+        }
+        
+        function handleNextQuestion() {
+            if (isQuizPaused) return; // Check if paused
+
+            if (quizMode === 'practice') clearInterval(timer);
+            const currentQ = currentQuizData[currentQuestionIndex];
+
+            if (currentQ.type === 'match') {
+                userAnswers[currentQuestionIndex] = Object.keys(userMatches).length > 0 ? { ...userMatches } : null;
+            } else {
+                userAnswers[currentQuestionIndex] = selectedOption;  
+            }
+
+            if (currentQuestionIndex === currentQuizData.length - 1) {
+                const firstUnansweredIndex = userAnswers.findIndex(a => a === undefined || a === null);
+                if (firstUnansweredIndex !== -1 && quizMode !== 'neet-exam') {
+                    showIncompleteQuizModal();
+                    return;
+                }
+                showResults();
+                return;
+            }
+            
+            if (quizMode === 'practice') {
+                let isCorrect = false;
+                if (currentQ.type === 'match') {
+                    isCorrect = checkMatchAnswers(currentQ);
+                } else {
+                    isCorrect = checkMCQAnswers(currentQ);
+                }
+                
+                if (isCorrect) {
+                    // Highlight correct and wait a bit before moving on
+                    setTimeout(() => {
+                        currentQuestionIndex++;
+                        displayQuestion();
+                    }, 1000);
+                } else {
+                    // Show feedback for incorrect answers
+                    setTimeout(() => showFeedback(isCorrect, currentQ.explanation), 1200);
+                }
+            } else {
+                if (currentQuestionIndex < currentQuizData.length - 1) {
+                    currentQuestionIndex++;
+                    displayQuestion();
+                } else {
+                    showResults();
+                }
+            }
+        }
+        
+        function showFeedback(isCorrect, explanation, isHint = false) {
+            feedbackTitle.innerHTML = isCorrect 
+                ? `<svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-green-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg> <span style="color: var(--color-success);">Correct!</span>`
+                : `<svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-red-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg> <span style="color: var(--color-danger);">Incorrect!</span>`;
+            
+            if(isHint) {
+                feedbackTitle.innerHTML = `✨ Here's a Hint`;
+                feedbackSubtitle.textContent = '';
+            } else {
+                feedbackSubtitle.textContent = 'Concept and Application';
+            }
+            
+            feedbackExplanation.textContent = explanation || "No explanation was provided for this question.";
+            proceedBtn.textContent = isHint ? 'Got it!' : 'Continue';
+            feedbackModal.classList.remove('hidden');
+        }
+        
+        function proceedToNext() {
+            if (proceedBtn.textContent === 'Got it!') {
+                feedbackModal.classList.add('hidden');
+                return;
+            }
+            feedbackModal.classList.add('hidden');
+            if (currentQuestionIndex < currentQuizData.length - 1) {
+                currentQuestionIndex++;
+                displayQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        function showIncompleteQuizModal() {
+            incompleteQuizModal.classList.remove('hidden');
+        }
+
+        function handleGoToUnanswered() {
+            const firstUnansweredIndex = userAnswers.findIndex(answer => answer === undefined || answer === null);
+            if (firstUnansweredIndex !== -1) {
+                currentQuestionIndex = firstUnansweredIndex;
+                displayQuestion();
+            }
+            incompleteQuizModal.classList.add('hidden');
+        }
+
+        function calculateFinalScore() {
+            if (quizMode === 'neet-exam') {
+                calculateNeetScore();
+                return;
+            }
+            score = 0;
+            currentQuizData.forEach((question, index) => {
+                const userAnswer = userAnswers[index];
+                if (userAnswer === undefined || userAnswer === null) return;
+                let isCorrect = false;
+                if (question.type === 'match') {
+                    isCorrect = true;
+                    if (Object.keys(userAnswer).length !== Object.keys(question.correctMatches).length) {
+                        isCorrect = false;
+                    } else {
+                        for (const key in question.correctMatches) {
+                            if (userAnswer[key] !== question.correctMatches[key]) {
+                                isCorrect = false;
+                                break;
+                            }
+                        }
+                    }
+                } else {
+                    isCorrect = userAnswer.trim() === question.correctAnswer.trim();
+                }
+                if (isCorrect) score++;
+            });
+        }
+
+        function calculateNeetScore() {
+            score = 0;
+            currentQuizData.forEach((question, index) => {
+                const userAnswer = userAnswers[index];
+                if (userAnswer === undefined || userAnswer === null) return;
+
+                let isCorrect = false;
+                if (question.type === 'match') {
+                    isCorrect = true;
+                    if (Object.keys(userAnswer).length !== Object.keys(question.correctMatches).length) {
+                        isCorrect = false;
+                    } else {
+                        for (const key in question.correctMatches) {
+                            if (userAnswer[key] !== question.correctMatches[key]) {
+                                isCorrect = false;
+                                break;
+                            }
+                        }
+                    }
+                } else {
+                    isCorrect = userAnswer.trim() === question.correctAnswer.trim();
+                }
+
+                if (isCorrect) {
+                    score += 4;
+                } else {
+                    score -= 1;
+                }
+            });
+        }
+
+        function showResults(timedOut = false) {
+            clearInterval(timer);
+            calculateFinalScore();
+            playSound('finish');
+            showScreen(resultsScreen);
+            resultsTitle.textContent = timedOut ? "Time's Up!" : (quizMode === 'neet-exam' ? "Exam Finished!" : "Quiz Complete!");
+            
+            if (quizMode === 'neet-exam') {
+                const maxScore = currentQuizData.length * 4;
+                finalScoreDisplay.textContent = `${score} / ${maxScore}`;
+            } else {
+                finalScoreDisplay.textContent = `${score} / ${currentQuizData.length}`;
+            }
+            
+            const hasMistakes = score < (quizMode === 'neet-exam' ? currentQuizData.length * 4 : currentQuizData.length);
+            reviewMistakesBtn.classList.toggle('hidden', !hasMistakes);
+            createFlashcardsBtn.classList.toggle('hidden', !hasMistakes);
+            aiSummaryContainer.classList.add('hidden');
+            aiSummaryContent.classList.add('hidden');
+            aiSummaryBtn.disabled = false;
+            aiSummaryBtn.classList.remove('hidden');
+            
+            if (quizMode !== 'review') {
+                saveResultToHistory();
+                clearQuizState(); // Clear session state upon non-review completion
+            }
+            generateDetailedReport(currentQuizData, userAnswers);
+            chatIcon.classList.remove('hidden');
+            initializeChat();
+        }
+        
+        function reattemptQuiz() {
+            currentQuizData = [...fullQuizData];
+            quizMode = 'practice';
+            startQuiz();
+        }
+
+        function getMistakes() {
+            return fullQuizData.filter((q, i) => {
+                const userAnswer = userAnswers[i];
+                if (userAnswer === undefined || userAnswer === null) return true;
+                if (q.type === 'match') {
+                    if (Object.keys(userAnswer).length !== Object.keys(q.correctMatches).length) return true;
+                    for (const key in q.correctMatches) {
+                        if (userAnswer[key] !== q.correctMatches[key]) return true;
+                    }
+                    return false;
+                } else {
+                    return userAnswer.trim() !== q.correctAnswer.trim();
+                }
+            });
+        }
+
+        function reviewMistakes() {
+            const mistakes = getMistakes();
+            if (mistakes.length > 0) {
+                currentQuizData = mistakes;
+                quizMode = 'review';
+                startQuiz();
+            }
+        }
+
+        function generateDetailedReport(data, answers) {
+            detailedReportContainer.innerHTML = '';
+            data.forEach((question, index) => {
+                const originalIndex = quizMode === 'review' ? fullQuizData.findIndex(q => q.question === question.question) : index;
+                const userAnswer = answers[originalIndex];
+                let isCorrect = false;
+                let marksAwarded = 0;
+                let reportItem = document.createElement('div');
+                
+                if (userAnswer !== undefined && userAnswer !== null) {
+                    if (question.type === 'match') {
+                        isCorrect = true;
+                        if (Object.keys(userAnswer).length !== Object.keys(question.correctMatches).length) {
+                             isCorrect = false;
+                        } else {
+                            for (const key in question.correctMatches) {
+                                if (userAnswer[key] !== question.correctMatches[key]) {
+                                    isCorrect = false;
+                                    break;
+                                }
+                            }
+                        }
+                    } else {
+                        isCorrect = userAnswer.trim() === question.correctAnswer.trim();
+                    }
+                }
+
+                if (quizMode === 'neet-exam') {
+                    if (userAnswer === undefined || userAnswer === null) {
+                        marksAwarded = 0;
+                    } else {
+                        marksAwarded = isCorrect ? 4 : -1;
+                    }
+                }
+
+                reportItem.className = `report-item p-4 rounded-xl shadow-md ${isCorrect ? 'border-green-500/50' : 'border-red-500/50'} bg-gray-800/50`;
+                let innerHTML = '';
+                const icon = isCorrect 
+                    ? '<svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-green-400" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" /></svg>' 
+                    : '<svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-red-400" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd" /></svg>';
+
+                const marksHtml = quizMode === 'neet-exam' ? `<span class="font-bold ml-auto ${marksAwarded > 0 ? 'text-green-400' : (marksAwarded < 0 ? 'text-red-400' : 'text-yellow-400')}">Marks: ${marksAwarded > 0 ? '+' : ''}${marksAwarded}</span>` : '';
+
+                innerHTML += `<div class="flex items-start gap-3"><div class="mt-1">${icon}</div><div class="flex-grow"><div class="flex justify-between items-center"><p class="font-bold mb-2" style="color: var(--text-color);">Q${originalIndex + 1}: ${question.question}</p>${marksHtml}</div>`;
+
+                if (question.type === 'match') {
+                    let matchesHtml = '<ul class="mt-2 space-y-1 text-sm">';
+                    for (const keyA in question.correctMatches) {
+                        const userMatchB = userAnswer ? userAnswer[keyA] : '—';
+                        const correctMatchB = question.correctMatches[keyA];
+                        const matchIsCorrect = userMatchB === correctMatchB;
+                        matchesHtml += `<li class="flex items-center gap-2 ${matchIsCorrect ? 'text-green-400' : 'text-red-400'}">
+                            <span>${keyA} &rarr; ${userMatchB || 'Not Answered'}</span>
+                            ${!matchIsCorrect ? `<span style="color: var(--text-secondary);">(Correct: ${correctMatchB})</span>` : ''}
+                        </li>`;
+                    }
+                    matchesHtml += '</ul>';
+                    innerHTML += matchesHtml;
+                } else {
+                    let userAnswerHtml = userAnswer ? `<p class="font-semibold ${isCorrect ? 'text-green-400' : 'text-red-400'}">Your Answer: ${userAnswer}</p>` : `<p class="font-semibold text-yellow-400">Your Answer: Skipped or Not Attempted</p>`;
+                    innerHTML += userAnswerHtml;
+                    if (!isCorrect) {
+                        innerHTML += `<p class="font-semibold" style="color: var(--text-secondary);">Correct Answer: ${question.correctAnswer}</p>`;
+                    }
+                }
+                innerHTML += `<div class="mt-2 pt-2 border-t" style="border-color: var(--border-color);"><p class="font-semibold" style="color: var(--primary-accent);">Explanation:</p><p style="color: var(--text-secondary);">${question.explanation}</p></div></div></div>`;
+                reportItem.innerHTML = innerHTML;
+                detailedReportContainer.appendChild(reportItem);
+            });
+        }
+        
+        function saveResultToHistory() {
+            const result = { 
+                fileName: currentFile ? currentFile.name : 'Unknown PDF', 
+                score: score, 
+                total: currentQuizData.length, 
+                date: new Date().toISOString(),
+                quizData: fullQuizData,
+                userAnswers: userAnswers,
+                quizMode: quizMode
+            };
+
+            if (quizMode === 'neet-exam') {
+                const history = JSON.parse(localStorage.getItem('examHistory')) || [];
+                history.unshift(result);
+                localStorage.setItem('examHistory', JSON.stringify(history.slice(0, 50)));
+            } else {
+                const history = JSON.parse(localStorage.getItem('quizHistory')) || [];
+                history.unshift(result);
+                localStorage.setItem('quizHistory', JSON.stringify(history.slice(0, 50)));
+            }
+            
+            // Check and advance the streak after a successful quiz (not in review mode)
+            if (quizMode !== 'review') {
+                checkAndAdvanceStreak();
+            }
+
+            updateDashboard();
+        }
+
+        function showError(message) {
+            showScreen(errorScreen);
+            errorMessage.textContent = message;
+        }
+
+        function saveQuizState() {
+            const state = {
+                fullQuizData: fullQuizData,
+                currentQuizData: currentQuizData,
+                userAnswers: userAnswers,
+                currentQuestionIndex: currentQuestionIndex,
+                quizMode: quizMode,
+                fileName: currentFile ? currentFile.name : null,
+                timeElapsed: timeElapsed,
+                isQuizPaused: isQuizPaused // Save pause state
+            };
+            localStorage.setItem('quizSession', JSON.stringify(state));
+            if (isDeveloperMode) updateDebugPanel();
+        }
+
+        function clearQuizState() {
+            localStorage.removeItem('quizSession');
+            isQuizPaused = false;
+            if (isDeveloperMode) updateDebugPanel();
+        }
+
+        async function resumeQuiz() {
+            await initializeAudio();
+            const savedStateJSON = localStorage.getItem('quizSession');
+            if (savedStateJSON) {
+                const savedState = JSON.parse(savedStateJSON);
+                fullQuizData = savedState.fullQuizData;
+                currentQuizData = savedState.currentQuizData;
+                userAnswers = savedState.userAnswers;
+                currentQuestionIndex = savedState.currentQuestionIndex;
+                quizMode = savedState.quizMode;
+                currentFile = { name: savedState.fileName };
+                timeElapsed = savedState.timeElapsed || 0;
+                isQuizPaused = savedState.isQuizPaused || false; // Load pause state
+                resumeSessionModal.classList.add('hidden');
+                startQuiz();
+                // If resuming a paused quiz in practice mode, ensure pause logic is active
+                if (isQuizPaused && quizMode === 'practice') {
+                    togglePause(); // Will call the pause logic to set UI and disable buttons
+                }
+            }
+        }
+
+        function startNewQuiz() {
+            clearQuizState();
+            resumeSessionModal.classList.add('hidden');
+            showScreen(mainAppContent);
+            showPage('home-page');
+        }
+
+        function updateDashboard() {
+            const quizHistory = JSON.parse(localStorage.getItem('quizHistory')) || [];
+            const examHistory = JSON.parse(localStorage.getItem('examHistory')) || [];
+            const allHistory = [...quizHistory, ...examHistory];
+
+            statCompleted.textContent = allHistory.length;
+            if (allHistory.length > 0) {
+                const totalCorrect = allHistory.reduce((sum, item) => sum + (item.quizMode === 'neet-exam' ? Math.max(0, item.score / 4) : item.score), 0);
+                const totalQuestions = allHistory.reduce((sum, item) => sum + item.total, 0);
+                const overallAccuracy = totalQuestions > 0 ? Math.round((totalCorrect / totalQuestions) * 100) : 0;
+                
+                const validScores = allHistory.filter(item => item.total > 0);
+                const averageScore = validScores.length > 0 
+                    ? Math.round(validScores.reduce((sum, item) => {
+                        const maxScore = item.quizMode === 'neet-exam' ? item.total * 4 : item.total;
+                        const currentScore = item.score < 0 ? 0 : item.score; // Don't let negative scores bring down the average percentage
+                        return sum + (currentScore / maxScore);
+                    }, 0) / validScores.length * 100)
+                    : 0;
+
+                statAccuracy.textContent = `${overallAccuracy}%`;
+                statAverage.textContent = `${averageScore}%`;
+            } else {
+                statAccuracy.textContent = '0%';
+                statAverage.textContent = '0%';
+            }
+            
+            // Reload Streak Display
+            loadStreak();
+            
+            populateQuizzesPage();
+            populateExamsPage();
+            populateFlashcardsPage();
+        }
+
+        // Streak Logic
+        function loadStreak() {
+            const streakData = JSON.parse(localStorage.getItem('dailyStreak')) || {
+                currentStreak: 0,
+                lastCompletionDate: null
+            };
+            dailyStreakDisplay.textContent = streakData.currentStreak;
+        }
+
+        function checkAndAdvanceStreak() {
+            const today = new Date();
+            today.setHours(0, 0, 0, 0); // Normalize to midnight
+            
+            let streakData = JSON.parse(localStorage.getItem('dailyStreak')) || {
+                currentStreak: 0,
+                lastCompletionDate: null
+            };
+            
+            // Parse last completion date
+            const lastDate = streakData.lastCompletionDate ? new Date(streakData.lastCompletionDate) : null;
+            
+            // Check if the last date was today (quiz already done today)
+            if (lastDate && lastDate.getTime() === today.getTime()) {
+                return; 
+            }
+            
+            const yesterday = new Date(today);
+            yesterday.setDate(today.getDate() - 1);
+            
+            let newStreak = 1;
+            
+            // Check if the last date was yesterday (continuation of streak)
+            if (lastDate && lastDate.getTime() === yesterday.getTime()) {
+                newStreak = streakData.currentStreak + 1; // Advance streak
+            } 
+            // If the lastDate is not null, and not today/yesterday, the streak is broken (new streak starts at 1)
+            else if (lastDate && lastDate.getTime() < yesterday.getTime()) {
+                newStreak = 1;  
+            }
+            // If lastDate is null (first time setting it), start at 1.
+
+            streakData.currentStreak = newStreak;
+            streakData.lastCompletionDate = today.toISOString();
+            
+            localStorage.setItem('dailyStreak', JSON.stringify(streakData));
+            dailyStreakDisplay.textContent = newStreak;
+        }
+        // END Streak Logic
+
+
+        function populateQuizzesPage() {
+            const history = JSON.parse(localStorage.getItem('quizHistory')) || [];
+            quizHistoryList.innerHTML = '';
+            if (history.length === 0) {
+                quizHistoryList.innerHTML = '<li class="text-center text-gray-400 p-4 rounded-lg border border-gray-700/50">No regular quizzes taken yet.</li>';
+            } else {
+                history.forEach(result => {
+                    const li = document.createElement('li');
+                    li.className = 'p-4 rounded-xl shadow-lg bg-gray-900/50 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border border-gray-700/50';
+                    li.innerHTML = `
+                        <div class="flex-1 min-w-0">
+                            <p class="font-semibold truncate" style="color: var(--text-color);">${result.fileName}</p>
+                            <p class="text-sm" style="color: var(--text-secondary);">${new Date(result.date).toLocaleString()}</p>
+                        </div>
+                        <div class="flex items-center gap-4 w-full sm:w-auto">
+                            <p class="text-lg sm:text-xl font-bold" style="color: var(--primary-accent);">${result.score} / ${result.total}</p>
+                            <div class="flex gap-2 ml-auto">
+                               <button class="reattempt-history-btn bg-yellow-500 hover:bg-yellow-600 text-white text-sm font-bold py-2 px-3 rounded-lg transition-colors" style="background-color: var(--color-warning); color: var(--text-color);" data-quiz-id="${result.date}">Re-attempt</button>
+                                <button class="view-report-btn font-bold py-2 px-3 rounded-lg text-sm transition-colors hover:opacity-90" style="background-color: var(--primary-color); color: var(--text-color);" data-quiz-id="${result.date}">View Report</button>
+                            </div>
+                        </div>
+                    `;
+                    quizHistoryList.appendChild(li);
+                });
+            }
+        }
+        
+        function populateExamsPage() {
+            const history = JSON.parse(localStorage.getItem('examHistory')) || [];
+            examHistoryList.innerHTML = '';
+            if (history.length === 0) {
+                examHistoryList.innerHTML = '<li class="text-center text-gray-400 p-4 rounded-lg border border-gray-700/50">No NEET exams taken yet.</li>';
+            } else {
+                history.forEach(result => {
+                    const li = document.createElement('li');
+                    li.className = 'p-4 rounded-xl shadow-lg bg-gray-900/50 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border border-gray-700/50';
+                    const maxScore = result.total * 4;
+                    li.innerHTML = `
+                        <div class="flex-1 min-w-0">
+                             <div class="flex items-center gap-2">
+                                 <p class="font-semibold truncate" style="color: var(--text-color);">${result.fileName}</p>
+                                 <span class="text-xs font-semibold bg-orange-500/50 text-orange-200 px-2 py-1 rounded-full flex-shrink-0">NEET</span>
+                             </div>
+                            <p class="text-sm" style="color: var(--text-secondary);">${new Date(result.date).toLocaleString()}</p>
+                        </div>
+                        <div class="flex items-center gap-4 w-full sm:w-auto">
+                            <p class="text-lg sm:text-xl font-bold text-orange-400">${result.score} / ${maxScore}</p>
+                            <div class="flex gap-2 ml-auto">
+                                <button class="view-report-btn font-bold py-2 px-3 rounded-lg text-sm transition-colors hover:opacity-90" style="background-color: var(--primary-color); color: var(--text-color);" data-quiz-id="${result.date}">View Report</button>
+                            </div>
+                        </div>
+                    `;
+                    examHistoryList.appendChild(li);
+                });
+            }
+        }
+        
+        function populateFlashcardsPage() {
+            const history = JSON.parse(localStorage.getItem('flashcardHistory')) || [];
+            flashcardHistoryList.innerHTML = '';
+            if (history.length === 0) {
+                flashcardHistoryList.innerHTML = '<li class="text-center text-gray-400 p-4 rounded-lg border border-gray-700/50">No flashcards created yet.</li>';
+            } else {
+                history.forEach(result => {
+                    const li = document.createElement('li');
+                    li.className = 'p-4 rounded-xl shadow-lg bg-gray-900/50 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border border-gray-700/50';
+                    li.innerHTML = `
+                        <div class="flex-1 min-w-0">
+                            <p class="font-semibold truncate" style="color: var(--text-color);">${result.source}</p>
+                            <p class="text-sm" style="color: var(--text-secondary);">${new Date(result.date).toLocaleString()}</p>
+                        </div>
+                        <div class="flex items-center gap-4 w-full sm:w-auto">
+                            <p class="text-lg sm:text-xl font-bold text-green-400">${result.deck.length} Cards</p>
+                            <div class="flex gap-2 ml-auto">
+                                <button class="view-flashcards-btn bg-green-600 hover:bg-green-700 text-white text-sm font-bold py-2 px-3 rounded-lg transition-colors" style="background-color: var(--color-success); color: white;" data-flashcard-id="${result.date}">View</button>
+                            </div>
+                        </div>
+                    `;
+                    flashcardHistoryList.appendChild(li);
+                });
+            }
+        }
+
+        function handleHistoryClick(event) {
+            const viewButton = event.target.closest('.view-report-btn');
+            const reattemptButton = event.target.closest('.reattempt-history-btn');
+
+            if (viewButton) {
+                const quizId = viewButton.dataset.quizId;
+                const quizHistory = JSON.parse(localStorage.getItem('quizHistory')) || [];
+                const examHistory = JSON.parse(localStorage.getItem('examHistory')) || [];
+                const allHistory = [...quizHistory, ...examHistory];
+                const savedResult = allHistory.find(r => r.date === quizId);
+                if (savedResult) {
+                    displayPastReport(savedResult);
+                }
+            } else if (reattemptButton) {
+                const quizId = reattemptButton.dataset.quizId;
+                reattemptHistoryQuiz(quizId);
+            }
+        }
+
+        function handleFlashcardHistoryClick(event) {
+            const viewButton = event.target.closest('.view-flashcards-btn');
+            if (viewButton) {
+                const flashcardId = viewButton.dataset.flashcardId;
+                const history = JSON.parse(localStorage.getItem('flashcardHistory')) || [];
+                const savedDeck = history.find(d => d.date === flashcardId);
+                if (savedDeck) {
+                    flashcardDeck = savedDeck.deck;
+                    currentFlashcardIndex = 0;
+                    flashcardModalTitle.textContent = savedDeck.source;
+                    displayFlashcard();
+                    flashcardModal.classList.remove('hidden');
+                }
+            }
+        }
+
+        function reattemptHistoryQuiz(quizId) {
+            const history = JSON.parse(localStorage.getItem('quizHistory')) || [];
+            const savedResult = history.find(r => r.date === quizId);
+            if (savedResult) {
+                fullQuizData = savedResult.quizData;
+                currentFile = { name: savedResult.fileName };
+                reattemptQuiz();
+            }
+        }
+
+        function displayPastReport(savedResult) {
+            showScreen(resultsScreen);
+            fullQuizData = savedResult.quizData;
+            currentQuizData = savedResult.quizData;
+            userAnswers = savedResult.userAnswers;
+            quizMode = savedResult.quizMode; 
+            
+            if (quizMode === 'neet-exam') {
+                const maxScore = savedResult.total * 4;
+                finalScoreDisplay.textContent = `${savedResult.score} / ${maxScore}`;
+            } else {
+                finalScoreDisplay.textContent = `${savedResult.score} / ${savedResult.total}`;
+            }
+
+            resultsTitle.textContent = "Past Quiz Report";
+            generateDetailedReport(savedResult.quizData, savedResult.userAnswers);
+            
+            reviewMistakesBtn.classList.add('hidden');
+            createFlashcardsBtn.classList.add('hidden');
+            reattemptQuizBtn.classList.add('hidden');
+            aiSummaryBtn.classList.add('hidden');
+            aiSummaryContainer.classList.add('hidden');
+            chatIcon.classList.remove('hidden');
+            initializeChat();
+        }
+
+        function showConfirmModal(message, onConfirm) {
+            confirmText.textContent = message;
+            confirmCallback = onConfirm;
+            confirmModal.classList.remove('hidden');
+        }
+
+        async function getAIHint() {
+            if (isQuizPaused) return; // Check if paused
+
+            const currentQuestion = currentQuizData[currentQuestionIndex];
+            const prompt = `You are a helpful quiz tutor. A student is stuck on the following question. Provide a short, subtle hint to guide them toward the correct answer. Do NOT reveal the answer itself or which option is correct. Just give a small nudge in the right direction.
+Question: "${currentQuestion.question}"
+Options: ${currentQuestion.options ? currentQuestion.options.join(", ") : "Match the column question"}`;
+
+            showFeedback(false, "Generating a hint for you...", true);
+
+            try {
+                const payload = { contents: [{ role: "user", parts: [{ text: prompt }] }] };
+                const response = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+                const result = await response.json();
+                const hint = result.candidates[0].content.parts[0].text;
+                showFeedback(false, hint, true);
+            } catch (error) {
+                console.error("Error getting hint:", error);
+                showFeedback(false, "Sorry, I couldn't generate a hint right now.", true);
+            }
+        }
+
+        async function getAIPerformanceSummary() {
+            aiSummaryContainer.classList.remove('hidden');
+            aiSummaryLoader.classList.remove('hidden');
+            aiSummaryContent.classList.add('hidden');
+            aiSummaryBtn.disabled = true;
+
+            const performanceData = currentQuizData.map((q, i) => {
+                const userAnswer = userAnswers[i];
+                let isCorrect = false;
+                if(userAnswer !== undefined && userAnswer !== null) {
+                    isCorrect = q.type === 'match' 
+                        ? JSON.stringify(userAnswer) === JSON.stringify(q.correctMatches)
+                        : userAnswer.trim() === q.correctAnswer.trim();
+                }
+                return {
+                    question: q.question,
+                    correctAnswer: q.correctAnswer || q.correctMatches,
+                    userAnswer: userAnswer,
+                    isCorrect: isCorrect
+                }
+            });
+
+            const prompt = `You are an encouraging and insightful AI study coach. Analyze the following quiz performance data for a student named ${userProfile.name}.
+Provide a summary that does the following:
+1. Start with a positive and encouraging opening.
+2. Identify any patterns in the incorrect answers. Are they related to a specific concept?
+3. Highlight one or two areas where the student did well.
+4. Offer one specific, actionable piece of advice for improvement based on their mistakes.
+5. End with a motivational closing statement.
+Keep the tone friendly and helpful. Format the output with clear headings or bullet points.
+
+Performance Data:
+${JSON.stringify(performanceData, null, 2)}`;
+
+            try {
+                const payload = { contents: [{ role: "user", parts: [{ text: prompt }] }] };
+                const response = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+                const result = await response.json();
+                const summary = result.candidates[0].content.parts[0].text;
+                
+                aiSummaryText.textContent = summary;
+                aiSummaryLoader.classList.add('hidden');
+                aiSummaryContent.classList.remove('hidden');
+
+            } catch (error) {
+                console.error("Error getting summary:", error);
+                aiSummaryText.textContent = "Sorry, I couldn't generate a summary at this time. Please check your connection and try again.";
+                aiSummaryLoader.classList.add('hidden');
+                aiSummaryContent.classList.remove('hidden');
+            }
+        }
+
+        function displayMCQQuestion(question) {
+            optionsContainer.classList.remove('hidden');
+            optionsContainer.innerHTML = '';
+            question.options.forEach(option => {
+                const button = document.createElement('button');
+                button.textContent = option;
+                // REMOVED INLINE STYLES to fix highlighting issue, relying on CSS class .option-btn
+                button.classList.add('option-btn', 'w-full', 'p-4', 'border-2', 'rounded-xl', 'text-left', 'hover:bg-gray-700', 'transition-colors', 'shadow-md');
+                button.onclick = () => selectOption(button, option);
+                optionsContainer.appendChild(button);
+            });
+        }
+
+        function displayMatchQuestion(question) {
+            matchContainer.classList.remove('hidden');
+            matchContainer.innerHTML = `
+                <div class="match-container">
+                    <div class="match-column">
+                        <h3 class="font-bold text-center mb-4 text-xl" style="color: var(--primary-accent);">Column A</h3>
+                        <div id="col-a-container"></div>
+                    </div>
+                    <div class="match-column">
+                        <h3 class="font-bold text-center mb-4 text-xl" style="color: var(--primary-accent);">Column B (Draggables)</h3>
+                        <div id="col-b-container" class="p-4 rounded-xl min-h-[250px] space-y-2" style="background-color: var(--card-bg); border: 2px solid var(--border-color);"></div>
+                    </div>
+                </div>
+            `;
+            const colAContainer = document.getElementById('col-a-container');
+            const colBContainer = document.getElementById('col-b-container');
+
+            question.columnA.forEach(itemA => {
+                const dropZone = document.createElement('div');
+                dropZone.className = 'drop-zone';
+                dropZone.dataset.colAItem = itemA;
+                dropZone.innerHTML = `<span class="font-medium">${itemA}</span><span class="text-sm italic" style="color: var(--text-secondary);">Drop Match Here</span>`;
+                colAContainer.appendChild(dropZone);
+            });
+
+            const shuffledB = [...question.columnB].sort(() => Math.random() - 0.5);
+            shuffledB.forEach(itemB => {
+                const matchItem = document.createElement('div');
+                matchItem.className = 'match-item rounded-xl shadow-lg hover:shadow-xl transition-all';
+                matchItem.textContent = itemB;
+                matchItem.dataset.colBItem = itemB;
+                matchItem.draggable = true;
+                matchItem.style.color = 'var(--text-color)';
+                colBContainer.appendChild(matchItem);
+            });
+
+            addDragAndDropListeners();
+        }
+
+        function addDragAndDropListeners() {
+            const draggables = matchContainer.querySelectorAll('.match-item');
+            const dropZones = matchContainer.querySelectorAll('.drop-zone');
+            const colBContainer = document.getElementById('col-b-container');
+            const currentQuestion = currentQuizData[currentQuestionIndex];
+
+            // Disable dragging if paused
+            if (isQuizPaused) {
+                draggables.forEach(draggable => draggable.draggable = false);
+                return;
+            } else {
+                 draggables.forEach(draggable => draggable.draggable = true);
+            }
+
+            draggables.forEach(draggable => {
+                draggable.addEventListener('dragstart', (e) => { 
+                    draggable.classList.add('dragging'); 
+                    e.dataTransfer.setData('text/plain', draggable.dataset.colBItem);
+                });
+                draggable.addEventListener('dragend', () => draggable.classList.remove('dragging'));
+            });
+
+            const handleDrop = (container, e) => {
+                e.preventDefault();
+                if (isQuizPaused) return; // Block drops if paused
+                
+                const itemBData = e.dataTransfer.getData('text/plain');
+                const draggingItem = document.querySelector(`.match-item[data-col-b-item="${itemBData}"]`);
+                
+                if (!draggingItem) return;
+
+                const itemA = container.dataset.colAItem;
+                const itemB = draggingItem.dataset.colBItem;
+                
+                // If dropping into the Column B container (returning an item)
+                if (container.id === 'col-b-container') {
+                    // Find which Column A it came from and remove the mapping
+                    let removedKey = null;
+                    for(const key in userMatches) {
+                        if(userMatches[key] === itemB) {
+                            removedKey = key;
+                            break;
+                        }
+                    }
+                    if (removedKey) {
+                        delete userMatches[removedKey];
+                        // Clean up the dropzone indicator text
+                        const oldDropZone = matchContainer.querySelector(`.drop-zone[data-col-a-item="${removedKey}"]`);
+                        if (oldDropZone) oldDropZone.lastChild.textContent = 'Drop Match Here';
+                    }
+                     // Ensure no text remains in the drop zone
+                    container.appendChild(draggingItem);
+                } 
+                // If dropping into a Column A drop zone
+                else {
+                    const existingItem = container.querySelector('.match-item');
+                    if (existingItem) {
+                        // Move existing item back to Column B
+                        colBContainer.appendChild(existingItem);
+                         // Remove old mapping for the item that was just moved back to Col B
+                         for(const key in userMatches) {
+                             if(userMatches[key] === existingItem.dataset.colBItem) delete userMatches[key];
+                         }
+                    }
+                    userMatches[itemA] = itemB;
+                    // Update dropzone indicator text
+                    container.lastChild.textContent = 'Matched!';
+                    container.appendChild(draggingItem);
+                }
+                
+                playSound('click');
+                
+                // Re-check for completeness to enable/disable next button
+                const allADropped = matchContainer.querySelectorAll('.drop-zone .match-item').length === currentQuestion.columnA.length;
+                nextBtn.disabled = !allADropped;
+
+                // Crucial for debug panel: Save state immediately after interaction
+                saveQuizState();
+            };
+
+            [...dropZones, colBContainer].forEach(container => {
+                container.addEventListener('dragover', e => { e.preventDefault(); container.classList.add('drag-over'); });
+                container.addEventListener('dragleave', () => container.classList.remove('drag-over'));
+                container.addEventListener('drop', e => {
+                    container.classList.remove('drag-over');
+                    handleDrop(container, e);
+                });
+            });
+        }
+        
+        function checkMCQAnswers(question) {
+            const isCorrect = selectedOption ? selectedOption.trim() === question.correctAnswer.trim() : false;
+            playSound(isCorrect ? 'correct' : 'incorrect');
+            
+            optionsContainer.style.pointerEvents = 'none';
+            Array.from(optionsContainer.children).forEach(button => {
+                const optionText = button.textContent.trim();
+                const correctAnswerText = question.correctAnswer.trim();
+                
+                if (optionText === correctAnswerText) {
+                    button.classList.add('correct');
+                } else if (optionText === (selectedOption ? selectedOption.trim() : null)) {
+                    button.classList.add('incorrect');
+                }
+            });
+            
+            return isCorrect;
+        }
+
+        function checkMatchAnswers(question) {
+            let allCorrect = true;
+            const dropZones = matchContainer.querySelectorAll('.drop-zone');
+            const draggables = matchContainer.querySelectorAll('.match-item');
+            
+            draggables.forEach(d => d.draggable = false);
+
+            if (Object.keys(userMatches).length !== question.columnA.length) {
+                allCorrect = false;
+            }
+
+            dropZones.forEach(zone => {
+                const itemA = zone.dataset.colAItem;
+                const droppedItem = zone.querySelector('.match-item');
+                zone.lastChild.classList.add('hidden'); // Hide "Matched!" text
+
+                if (droppedItem) {
+                    const itemB = droppedItem.dataset.colBItem;
+                    if (question.correctMatches[itemA] === itemB) {
+                        zone.classList.add('correct');
+                    } else {
+                        zone.classList.add('incorrect');
+                        allCorrect = false;
+                    }
+                } else {
+                    allCorrect = false;
+                    zone.classList.add('incorrect');
+                }
+            });
+
+            playSound(allCorrect ? 'correct' : 'incorrect');
+            return allCorrect;
+        }
+        
+        // --- Profile Functions ---
+        function createDefaultAvatar(name = 'R') {
+            const firstLetter = name.charAt(0).toUpperCase();
+            const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
+                <circle cx="50" cy="50" r="48" fill="#4f46e5" />
+                <text x="50" y="68" font-family="Inter, sans-serif" font-size="50" fill="white" text-anchor="middle" font-weight="bold">${firstLetter}</text>
+            </svg>`;
+            return `data:image/svg+xml;base64,${btoa(svg)}`;
+        }
+
+        function loadProfile() {
+            const savedProfile = JSON.parse(localStorage.getItem('userProfile'));
+            if (savedProfile) {
+                userProfile = savedProfile;
+            } else {
+                userProfile = { name: 'Rishabh', avatar: '' };
+            }
+            
+            if (!userProfile.avatar || userProfile.avatar.startsWith('data:image/svg')) { // Re-generate default avatar if needed
+                userProfile.avatar = createDefaultAvatar(userProfile.name);
+            }
+
+            headerUsername.textContent = `${userProfile.name}'s Dashboard`;
+            headerAvatar.src = userProfile.avatar;
+        }
+
+        function handleAvatarUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onloadend = () => {
+                profileAvatarPreview.src = reader.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function saveProfile() {
+            const newName = fullNameInput.value.trim();
+            if (newName) {
+                userProfile.name = newName;
+            }
+            userProfile.avatar = profileAvatarPreview.src;
+
+            localStorage.setItem('userProfile', JSON.stringify(userProfile));
+            loadProfile();
+        }
+
+        // --- Export/Import Functions ---
+        const LOCAL_STORAGE_KEYS = [
+            'quizHistory', 
+            'examHistory', 
+            'flashcardHistory', 
+            'userProfile', 
+            'dailyStreak',
+            'soundEnabled',
+            'quizSession',
+            'appTheme',
+            'developerMode' // Include new debug state
+        ];
+
+        function exportData() {
+            const exportedData = {};
+            LOCAL_STORAGE_KEYS.forEach(key => {
+                const data = localStorage.getItem(key);
+                if (data !== null) {
+                    exportedData[key] = data;
+                }
+            });
+
+            const json = JSON.stringify(exportedData, null, 2);
+            const blob = new Blob([json], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'PDF-Quiz-Master-Data-Backup.json';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            showConfirmModal("Export successful! Your data has been downloaded.", () => {});
+        }
+
+        function importData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const importedData = JSON.parse(e.target.result);
+                    let importedCount = 0;
+                    
+                    showConfirmModal("Are you sure you want to import data? This will overwrite your existing history, profile, and progress.", () => {
+                        Object.keys(importedData).forEach(key => {
+                            if (LOCAL_STORAGE_KEYS.includes(key)) {
+                                localStorage.setItem(key, importedData[key]);
+                                importedCount++;
+                            }
+                        });
+
+                        // Clear input value to allow importing the same file again if needed
+                        importFileInput.value = '';
+
+                        if (importedCount > 0) {
+                            showConfirmModal(`Import successful! ${importedCount} data entries were loaded. The app will now reload to apply changes.`, () => {
+                                location.reload();
+                            });
+                        } else {
+                            showConfirmModal("Import failed: No valid data found in the file.", () => {});
+                        }
+                    });
+
+                } catch (error) {
+                    showConfirmModal("Import failed: The file is corrupted or not a valid JSON format.", () => { console.error("Import Error:", error); });
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function clearAllData() {
+            showConfirmModal("🛑 WARNING: Are you absolutely sure you want to clear ALL app data? This includes your profile, history, and current quiz session. This action cannot be undone.", () => {
+                LOCAL_STORAGE_KEYS.forEach(key => {
+                    localStorage.removeItem(key);
+                });
+                showConfirmModal("✅ All data successfully cleared! Reloading the application now...", () => {
+                    location.reload();
+                });
+            });
+        }
+        // --- END Export/Import Functions ---
+        
+        // --- AI Chat Functions ---
+        function initializeChat() {
+            chatHistory = [];
+            chatMessages.innerHTML = '';
+            addMessageToChat('ai', `Hi ${userProfile.name}! I'm your AI Study Buddy. Ask me anything about your quiz results.`);
+        }
+
+        function addMessageToChat(sender, message) {
+            const messageEl = document.createElement('div');
+            messageEl.className = `chat-message ${sender === 'user' ? 'user-message' : 'ai-message'}`;
+            messageEl.textContent = message;
+            chatMessages.appendChild(messageEl);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        async function handleSendMessage() {
+            const userMessage = chatInput.value.trim();
+            if (!userMessage) return;
+
+            addMessageToChat('user', userMessage);
+            chatInput.value = '';
+            
+            const performanceContext = currentQuizData.map((q, i) => ({
+                questionNumber: i + 1,
+                question: q.question,
+                yourAnswer: userAnswers[i],
+                correctAnswer: q.correctAnswer || q.correctMatches,
+                explanation: q.explanation
+            }));
+
+            const prompt = `You are a friendly and helpful AI Study Buddy. A student named ${userProfile.name} has just completed a quiz and is asking a question about their results. 
+Use the provided quiz context to answer their question accurately and concisely.
+
+**Quiz Context:**
+${JSON.stringify(performanceContext, null, 2)}
+
+**Previous Conversation:**
+${JSON.stringify(chatHistory)}
+
+**${userProfile.name}'s New Question:**
+"${userMessage}"`;
+
+            try {
+                const payload = { contents: [{ parts: [{ text: prompt }] }] };
+                const response = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+                if (!response.ok) throw new Error("API request failed");
+
+                const result = await response.json();
+                const aiResponse = result.candidates[0].content.parts[0].text;
+
+                addMessageToChat('ai', aiResponse);
+                chatHistory.push({ user: userMessage, ai: aiResponse });
+
+            } catch (error) {
+                console.error("Error with AI Chat:", error);
+                addMessageToChat('ai', "Sorry, I'm having trouble connecting right now. Please try again in a moment.");
+            }
+        }
+
+        // --- Flashcard Functions ---
+        function saveFlashcardsToHistory(deck, source) {
+            const history = JSON.parse(localStorage.getItem('flashcardHistory')) || [];
+            const result = {
+                deck: deck,
+                source: source,
+                date: new Date().toISOString()
+            };
+            history.unshift(result);
+            localStorage.setItem('flashcardHistory', JSON.stringify(history.slice(0, 50)));
+            updateDashboard();
+        }
+
+        function createFlashcardsFromMistakes() {
+            const mistakes = getMistakes();
+            if (mistakes.length > 0) {
+                flashcardDeck = mistakes;
+                saveFlashcardsToHistory(flashcardDeck, `Mistakes from ${currentFile.name}`);
+                currentFlashcardIndex = 0;
+                flashcardModalTitle.textContent = "Flashcards for Your Mistakes";
+                displayFlashcard();
+                flashcardModal.classList.remove('hidden');
+            }
+        }
+
+        async function generateFlashcardsFromPdf(mainPdfText) {
+            await initializeAudio();
+            if (!mainPdfText) {
+                showError("No text was extracted from the PDF to create flashcards.");
+                return;
+            }
+            showScreen(loadingScreen);
+            document.getElementById('loading-message').textContent = 'AI is creating your flashcards...';
+
+            const prompt = `You are an expert in creating educational materials. Analyze the following text extracted from a PDF and generate a concise set of flashcards.
+            Each flashcard should represent a key concept, term, or important piece of information from the text.
+
+            **CRITICAL INSTRUCTIONS:**
+            1.  Identify the most important terms, definitions, concepts, and key question-answer pairs in the text.
+            2.  For each identified item, create a flashcard object with a "front" (the term or question) and a "back" (the definition or answer).
+            3.  The "front" and "back" text should be clear and concise, suitable for a flashcard format.
+            4.  The final output **MUST** be a single, valid JSON array of these flashcard objects. Do not include any text, notes, or apologies outside of this JSON array.
+
+            **JSON Output Format:**
+            \`[
+              {"front": "Term/Question 1", "back": "Definition/Answer 1"},
+              {"front": "Term/Question 2", "back": "Definition/Answer 2"}
+            ]\`
+
+            --- PDF Text ---
+            ${mainPdfText}
+            --- End of PDF Text ---`;
+
+            const payload = {
+                contents: [{ parts: [{ text: prompt }] }],
+                generationConfig: { responseMimeType: "application/json" }
+            };
+
+            try {
+                const response = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+                if (!response.ok) {
+                    const errorBody = await response.json();
+                    throw new Error(`API Error (${response.status}): ${errorBody.error.message}`);
+                }
+                const result = await response.json();
+
+                if (result.candidates && result.candidates[0].content && result.candidates[0].content.parts.length > 0) {
+                    const jsonText = result.candidates[0].content.parts[0].text;
+                    const parsedFlashcards = JSON.parse(jsonText);
+                    if (Array.isArray(parsedFlashcards) && parsedFlashcards.length > 0) {
+                        flashcardDeck = parsedFlashcards;
+                        saveFlashcardsToHistory(flashcardDeck, `Generated from ${currentFile.name}`);
+                        currentFlashcardIndex = 0;
+                        showScreen(mainAppContent);
+                        showPage('home-page');
+                        flashcardModalTitle.textContent = `Flashcards from ${currentFile.name}`;
+                        displayFlashcard();
+                        flashcardModal.classList.remove('hidden');
+                    } else { throw new Error("API returned empty or invalid flashcard data."); }
+                } else { throw new Error("Could not find flashcard data in the API response."); }
+            } catch (error) {
+                console.error('Error generating flashcards from PDF:', error);
+                showError(`Failed to generate flashcards. Reason: ${error.message}.`);
+            }
+        }
+
+        function displayFlashcard() {
+            if (flashcard.classList.contains('is-flipped')) {
+                flashcard.classList.remove('is-flipped');
+            }
+            
+            setTimeout(() => {
+                const cardData = flashcardDeck[currentFlashcardIndex];
+                
+                // Handle flashcards created from question objects (mistakes)
+                if (cardData.question) { 
+                    flashcardFront.innerHTML = `<p class="text-2xl font-semibold">${cardData.question}</p>`;
+                    let backHTML = '';
+                    if (cardData.type === 'match') {
+                        let correctMatchesHTML = '<ul class="text-left list-disc list-inside mb-4">';
+                        for(const key in cardData.correctMatches) {
+                                 correctMatchesHTML += `<li><strong>${key}:</strong> ${cardData.correctMatches[key]}</li>`;
+                        }
+                        correctMatchesHTML += '</ul>';
+                        backHTML = `
+                            <h4>Correct Matches:</h4>
+                            ${correctMatchesHTML}
+                            <h4>Explanation:</h4>
+                            <p>${cardData.explanation}</p>
+                        `;
+                    } else { // mcq
+                        backHTML = `
+                            <h4>Correct Answer:</h4>
+                            <p class="text-xl mb-4">${cardData.correctAnswer}</p>
+                            <h4>Explanation:</h4>
+                            <p>${cardData.explanation}</p>
+                        `;
+                    }
+                    flashcardBack.innerHTML = backHTML;
+                } else { // Handle flashcards created from PDF summary (front/back fields)
+                    flashcardFront.innerHTML = `<p class="text-2xl font-semibold">${cardData.front}</p>`;
+                    flashcardBack.innerHTML = `<p class="text-xl">${cardData.back}</p>`;
+                }
+
+                flashcardCounter.textContent = `Card ${currentFlashcardIndex + 1} of ${flashcardDeck.length}`;
+                prevFlashcardBtn.disabled = currentFlashcardIndex === 0;
+                nextFlashcardBtn.disabled = currentFlashcardIndex === flashcardDeck.length - 1;
+            }, 150);
+        }
+
+        function showPreviousFlashcard() {
+            if (currentFlashcardIndex > 0) {
+                currentFlashcardIndex--;
+                displayFlashcard();
+            }
+        }
+
+        function showNextFlashcard() {
+            if (currentFlashcardIndex < flashcardDeck.length - 1) {
+                currentFlashcardIndex++;
+                displayFlashcard();
+            }
+        }
+    </script>
+</body>
+</html>
